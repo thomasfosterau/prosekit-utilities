@@ -75,7 +75,6 @@
 
   let {
     extension,
-    // oxlint-disable-next-line eslint/no-restricted-globals -- the document binding is this package's API (`bind:content`).
     content = $bindable(),
     defaultContent,
     label,
@@ -103,7 +102,6 @@
   // `useDocChange` returns its dispose function, which `$effect` re-uses as
   // the cleanup — ProseKit's hooks are not Svelte-aware, so this is the
   // wiring that unsubscribes the document listener on unmount.
-  // oxlint-disable-next-line eslint/no-restricted-globals -- subscribes to ProseKit's doc changes; the returned dispose tears it down.
   $effect(() => useDocChange(() => (content = editor.getDocJSON()), { editor }));
 </script>
 

@@ -74,7 +74,6 @@
   const messages = getEditorMessages();
 
   let {
-    // oxlint-disable-next-line eslint/no-restricted-globals -- `bind:open`, as on bits-ui's own `Dialog.Root`, which it is passed straight to.
     open = $bindable(false),
     href = '',
     title = '',

@@ -87,7 +87,6 @@
 
   let {
     commands,
-    // oxlint-disable-next-line eslint/no-restricted-globals -- `bind:open`, as on the bits-ui menu it wraps.
     open = $bindable(false),
     label = messages.insertLabel,
     menuLabel = messages.insertMenuLabel,
