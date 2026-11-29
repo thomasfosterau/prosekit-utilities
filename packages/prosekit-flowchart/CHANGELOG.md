@@ -1,5 +1,12 @@
 # @thomasfosterau/prosekit-flowchart
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies [a2adba0]
+  - @thomasfosterau/prosekit-svelte@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

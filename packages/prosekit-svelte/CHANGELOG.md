@@ -1,5 +1,11 @@
 # @thomasfosterau/prosekit-svelte
 
+## 0.2.2
+
+### Patch Changes
+
+- a2adba0: `LinkDialog` and `ImageDialog` seed their fields from writable `$derived` values instead of an `$effect`: each open still starts from the caller's `href` / `title` / `src`, without the error.
+
 ## 0.2.1
 
 ### Patch Changes
