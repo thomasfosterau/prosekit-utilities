@@ -156,9 +156,26 @@ export default defineConfig({
         'error',
         { allow: ['**/*.css', '@testing-library/jest-dom/vitest'] },
       ],
+      'eslint/no-restricted-globals': [
+        'error',
+        {
+          name: '$effect',
+          message:
+            'Derive values with `$derived`, react to input in its event handler, and touch the DOM from an attachment or `onMount`. Where an effect really is the tool (syncing with a non-Svelte API), disable this with the reason.',
+        },
+        {
+          name: '$bindable',
+          message:
+            'Take the value as a prop and report changes through a callback prop (`onchange`), or let the caller pass a function binding. Where two-way binding is the API, disable this with the reason.',
+        },
+      ],
+      // eslint-plugin-svelte's script-level rules; its template rules need
+      // svelte-eslint-parser, which oxlint doesn't run.
+      'svelte/prefer-writable-derived': 'error',
     },
     jsPlugins: [
       { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+      { name: 'svelte', specifier: 'eslint-plugin-svelte' },
       ...effect.configs.recommended.jsPlugins,
     ],
     overrides: [

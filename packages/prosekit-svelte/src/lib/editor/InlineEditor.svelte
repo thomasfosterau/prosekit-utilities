@@ -68,6 +68,7 @@
   let {
     extension,
     documentType = 'inlineDocument',
+    // oxlint-disable-next-line eslint/no-restricted-globals -- the document binding is this package's API (`bind:content`).
     content = $bindable(),
     defaultContent,
     name,

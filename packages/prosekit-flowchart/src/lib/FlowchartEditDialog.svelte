@@ -92,6 +92,7 @@
   // `open(data)` METHOD (the node view's entry point) and the two cannot share
   // a name in one scope.
   let {
+    // oxlint-disable-next-line eslint/no-restricted-globals -- `bind:open`, as on bits-ui's `Dialog.Root`; the node view opens it through `open(data)` instead.
     open: isOpen = $bindable(false),
     initialData = EMPTY_FLOWCHART,
     onSave,
@@ -145,6 +146,7 @@
   async function loadCanvas(): Promise<void> {
     FlowchartCanvas = (await import('./Flowchart.svelte')).default;
   }
+  // oxlint-disable-next-line eslint/no-restricted-globals -- `isOpen` is a bound prop the caller may set, so the first open is only seen here.
   $effect(() => {
     if (!isOpen || FlowchartCanvas !== undefined) return;
     void loadCanvas();
@@ -154,6 +156,7 @@
   // a real layout box, and bits-ui does not render `Dialog.Content` until the
   // dialog is open. The effect re-runs when `bind:this` fills `flowchart` in;
   // `queueMicrotask` then defers past the mount effect that measures it.
+  // oxlint-disable-next-line eslint/no-restricted-globals -- waits for `bind:this` and a laid-out dialog, which no event reports.
   $effect(() => {
     if (!isOpen) return;
     const canvas = flowchart;
