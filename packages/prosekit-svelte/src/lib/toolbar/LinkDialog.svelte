@@ -97,18 +97,16 @@
   const titleId = `${uid}-title`;
   const errorId = `${uid}-error`;
 
-  let hrefValue = $state('');
-  let titleValue = $state('');
-  let invalid = $state(false);
-
   // Seeded on every open, from whatever the caller last set: the toolbar
   // reads the selection's link mark before it opens the dialog, so the form
   // edits the existing link rather than starting blank over the top of one.
-  $effect(() => {
-    if (!open) return;
-    hrefValue = href;
-    titleValue = title;
-    invalid = false;
+  // Writable deriveds: the inputs edit them, and each open re-seeds them.
+  let hrefValue = $derived(open ? href : '');
+  let titleValue = $derived(open ? title : '');
+  let invalid = $derived.by(() => {
+    // Read for the dependency alone: every open starts without the error.
+    void open;
+    return false;
   });
 
   function submit(event: SubmitEvent): void {

@@ -26,6 +26,7 @@
     "@enfect/oxlint": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
+    "eslint-plugin-svelte": "catalog:",
     "fallow": "catalog:",
     "svelte": "catalog:",
     "typescript": "catalog:",

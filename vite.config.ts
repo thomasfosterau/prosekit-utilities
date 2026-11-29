@@ -7,6 +7,7 @@
 import { recommended } from '@effect/tsgo/oxlint-presets';
 import effect from '@enfect/oxlint';
 import { defineConfig } from 'vite-plus';
+import eslintPluginSvelte from 'eslint-plugin-svelte';
 
 /** The Effect code: the only files the Effect lint rules apply to. */
 const EFFECT_FILES = [
@@ -28,6 +29,15 @@ const atError = (rules: Readonly<Record<string, unknown>> | undefined): Record<s
           : level,
     ]),
   );
+
+// eslint-plugin-svelte's `recommended` rules. oxlint lints only the `<script>`
+// blocks, so its template rules never fire.
+const svelteRecommended = Object.assign(
+  {},
+  ...eslintPluginSvelte.configs.recommended.flatMap((c) =>
+    c.name === 'svelte:recommended:rules' ? [c.rules] : [],
+  ),
+);
 
 export default defineConfig({
   // oxfmt can't format `.svelte`, so it is only linted. Lint runs without
@@ -156,9 +166,11 @@ export default defineConfig({
         'error',
         { allow: ['**/*.css', '@testing-library/jest-dom/vitest'] },
       ],
+      ...svelteRecommended,
     },
     jsPlugins: [
       { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+      { name: 'svelte', specifier: 'eslint-plugin-svelte' },
       ...effect.configs.recommended.jsPlugins,
     ],
     overrides: [

@@ -80,13 +80,13 @@
   const srcId = `${uid}-src`;
   const errorId = `${uid}-error`;
 
-  let srcValue = $state('');
-  let invalid = $state(false);
-
-  $effect(() => {
-    if (!open) return;
-    srcValue = src;
-    invalid = false;
+  // Seeded on every open, from whatever the caller last set. Writable
+  // deriveds: the input edits them, and each open re-seeds them.
+  let srcValue = $derived(open ? src : '');
+  let invalid = $derived.by(() => {
+    // Read for the dependency alone: every open starts without the error.
+    void open;
+    return false;
   });
 
   function submit(event: SubmitEvent): void {
