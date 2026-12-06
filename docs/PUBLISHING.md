@@ -18,5 +18,5 @@ pnpm attaches provenance itself once the repository and package are public. Neve
 1. Settings → Actions → General: allow GitHub Actions to create and approve pull requests.
 2. A trusted publisher needs an existing package, so publish a new package's first version by hand from a clean `trunk`: `vp install --frozen-lockfile`, `vp run release:dry-run`, then `vp run release`, then `git push origin --tags`.
 3. On npmjs.com, for each package: Trusted Publisher → GitHub Actions, repository `thomasfosterau/prosekit-utilities`, workflow `release.yml`, environment `release`.
-4. Settings → Environments → `release`: required reviewers, deployments from `trunk` only.
+4. Settings → Environments → `release`: deployments from `trunk` only; no required reviewers (merging the version PR is the approval).
 5. Protect `trunk`: require PRs and the `ci (node lts)` / `ci (node latest)` checks; squash merging only.
