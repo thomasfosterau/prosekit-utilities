@@ -79,6 +79,13 @@ export default defineConfig({
         ],
         cache: false,
       },
+      // The `latest` CI leg: only what runs on Node, so the Node-independent
+      // gates run once (create's docs/testing.md).
+      'ci:node': {
+        command:
+          "vp run -r sync && vp run --filter ./packages/prosekit-utilities test:coverage && vp run --filter '!./packages/prosekit-utilities' test:unit && vp run -r build && vp run check:dist",
+        cache: false,
+      },
       // Every package's `check`, then the root project (this file and
       // `scripts/`).
       check: {

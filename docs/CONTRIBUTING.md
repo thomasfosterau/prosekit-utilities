@@ -39,7 +39,7 @@ The main branch is `trunk`. Branch off `trunk`, open a pull request into `trunk`
 - **`dist/` is side-effect free.** Every package declares `"sideEffects": false`, so a module-load call must be `/* @__PURE__ */`-annotated, and the only bare imports allowed are the stylesheets in `Editor.svelte` and `Flowchart.svelte`. `vp run check:dist` enforces this.
 - **Lint.** Fix findings in code. A rule is relaxed only in `vite.config.ts`, with its reason; a necessary type assertion carries a `// SAFETY:` comment.
 - **Comments.** A file-level comment only for real context, under 50 words. TSDoc where it helps a consumer's IntelliSense, adding to the signature rather than restating it. Inline comments only for what the code can't say. Don't reference issues, PRs or CI runs.
-- **Tests** check logic: edge cases, regressions, complex behaviour. Don't test what the type system or a lint enforces. Import from `vite-plus/test` (or `@effect/vitest` for `it.effect`), never `vitest`. Svelte components are tested in a real browser through accessible queries and real events.
+- **Tests** follow the shared [testing policy](https://github.com/thomasfosterau/create/blob/trunk/docs/testing.md): they check logic (edge cases, regressions, complex behaviour). Don't test what the type system or a lint enforces. Import from `vite-plus/test` (or `@effect/vitest` for `it.effect`), never `vitest`. Svelte components are tested in a real browser through accessible queries and real events.
 
 ### Svelte packages
 
@@ -72,7 +72,7 @@ Run `vp run ci`, or the gates one at a time:
 
 The pre-commit hook has already run the fallow audit. Say in the PR body which gates couldn't run.
 
-CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node LTS and latest. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
+CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node LTS, and `vp run ci:node` (the suites, builds and `check:dist`) on latest; the dev container builds only when its inputs change. Workflows pin each action to a full commit SHA with its version in a comment (`uses: actions/checkout@<sha> # v7.0.1`); Dependabot updates both. `uvx zizmor --offline .github` audits the workflows.
 
 ## Changesets
 
