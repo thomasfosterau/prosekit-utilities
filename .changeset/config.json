@@ -3,7 +3,7 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "format": false,
-  "fixed": [],
+  "fixed": [["@thomasfosterau/*"]],
   "linked": [],
   "access": "public",
   "baseBranch": "trunk",
