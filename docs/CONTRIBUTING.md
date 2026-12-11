@@ -78,6 +78,8 @@ CI ([ci.yml](../.github/workflows/ci.yml)) runs `vp run ci` on Node LTS, and `vp
 
 Every change to a published package's behaviour carries a changeset (`vp exec changeset`), one per affected package; a TSDoc change that reaches the emitted `.d.ts` is a `patch`. Docs-, CI- and tooling-only changes need none. A change to the derivation, a node or mark spec, or the attribute overlay changes what stored documents decode as: it is a **major**. Never version or publish by hand; see [PUBLISHING.md](PUBLISHING.md).
 
+All packages version together: `.changeset/config.json` puts every `@thomasfosterau/*` package in one `fixed` group, so each release gives them all the same version. A package marked `private` is left out until it is made public, then joins at the group's version.
+
 ## Dependencies
 
 Dependabot ([dependabot.yml](../.github/dependabot.yml)) opens every update weekly, on Wednesday morning Melbourne time: the named runtime sets (`effect` and the like) each in one PR, and every other development dependency in the single `toolchain` group. Security updates skip the schedule and open as soon as an advisory lands, one PR each. Vite+ selects Node.js from `.node-version` and pnpm from `packageManager`; pnpm's own switching is off (`runtimeOnFail` / `pmOnFail`), so one version of each is installed and used. `packageManager` also pins pnpm with the SHA-512 of its `pnpm` npm tarball, and Vite+ fails on a mismatch. From pnpm 12 the executable is in the `@pnpm/exe.*` platform package, which the pin does not cover: Vite+ checks that against the registry's `dist.integrity`. After changing the version, print the new pin with `vp pm view pnpm@<v> dist.integrity | cut -d- -f2 | base64 -d | od -An -v -tx1 | tr -d ' \n'` and write it as `pnpm@<v>+sha512.<hex>`.
