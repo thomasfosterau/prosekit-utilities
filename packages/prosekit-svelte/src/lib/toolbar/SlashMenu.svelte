@@ -50,11 +50,10 @@
   // bits-ui's primitives do not accept; `dir` is left out: on
   // `DropdownMenu.Content` bits-ui types it as its own `Direction` (no
   // `auto`) and overwrites it with the menu root's `dir`.
-  interface Props
-    extends Omit<
-      HTMLAttributes<HTMLDivElement>,
-      'children' | 'class' | 'id' | 'dir' | 'aria-label' | 'aria-labelledby'
-    > {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'class' | 'id' | 'dir' | 'aria-label' | 'aria-labelledby'
+  > {
     /** The menu element's `id`. */
     id?: string | undefined;
     /** The entries. */
@@ -169,7 +168,7 @@
   <DropdownMenu.Portal>
     <DropdownMenu.Content
       {...rest}
-      {...(id === undefined ? {} : { id })}
+      {...id === undefined ? {} : { id }}
       side="bottom"
       align="start"
       sideOffset={6}

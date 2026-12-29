@@ -51,13 +51,21 @@
 </script>
 
 <Story name="The default set">
-  <Editor extension={defineBlockDocumentExtension()} label="Post body" class="border-base-300 rounded border">
+  <Editor
+    extension={defineBlockDocumentExtension()}
+    label="Post body"
+    class="border-base-300 rounded border"
+  >
     <BlockToolbar />
   </Editor>
 </Story>
 
 <Story name="Extended by an application">
-  <Editor extension={defineBlockDocumentExtension()} label="Post body" class="border-base-300 rounded border">
+  <Editor
+    extension={defineBlockDocumentExtension()}
+    label="Post body"
+    class="border-base-300 rounded border"
+  >
     <BlockToolbar
       items={extended}
       slashCommands={[...createDefaultSlashCommands(), shoutCommand]}
@@ -66,7 +74,11 @@
 </Story>
 
 <Story name="A short set of an application's own">
-  <Editor extension={defineBlockDocumentExtension()} label="Comment body" class="border-base-300 rounded border">
+  <Editor
+    extension={defineBlockDocumentExtension()}
+    label="Comment body"
+    class="border-base-300 rounded border"
+  >
     <BlockToolbar
       label="Comment toolbar"
       items={createDefaultToolbarItems().slice(0, 4)}

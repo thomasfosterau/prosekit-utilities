@@ -162,10 +162,7 @@
 
   function handleConnect(connection: Connection): void {
     if (!interactive) return;
-    edges = [
-      ...edges,
-      { id: newId('e'), source: connection.source, target: connection.target },
-    ];
+    edges = [...edges, { id: newId('e'), source: connection.source, target: connection.target }];
   }
 </script>
 

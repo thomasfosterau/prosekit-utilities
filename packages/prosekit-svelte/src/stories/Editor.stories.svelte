@@ -29,7 +29,11 @@
 </script>
 
 <Story name="Empty">
-  <Editor extension={defineBlockDocumentExtension()} label="Post body" class="border-base-300 rounded border" />
+  <Editor
+    extension={defineBlockDocumentExtension()}
+    label="Post body"
+    class="border-base-300 rounded border"
+  />
 </Story>
 
 <Story name="Seeded">

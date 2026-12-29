@@ -43,8 +43,10 @@
   // `Omit<ComponentProps<…>, …>`, the usual wrapper's props type, is not
   // distributive, so it would collapse the union and the wrapper's
   // `{...rest}` would no longer type-check.
-  interface Props
-    extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'aria-label' | 'aria-labelledby'> {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'aria-label' | 'aria-labelledby'
+  > {
     /** The grammar and behaviour this editor is built from. */
     extension: E;
     /** Two-way bound current content; reflects user edits. */
@@ -116,6 +118,6 @@
     {#if children}
       {@render children()}
     {/if}
-    <div {@attach editor.mount} class="outline-solid p-4"></div>
+    <div {@attach editor.mount} class="p-4 outline-solid"></div>
   </ProseKit>
 </div>

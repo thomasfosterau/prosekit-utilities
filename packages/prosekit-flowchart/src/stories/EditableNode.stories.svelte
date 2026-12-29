@@ -40,7 +40,12 @@
   ]);
 
   let readOnly = $state<Node[]>([
-    { id: 'a', type: 'editable', position: { x: 40, y: 30 }, data: { label: 'Draft', readOnly: true } },
+    {
+      id: 'a',
+      type: 'editable',
+      position: { x: 40, y: 30 },
+      data: { label: 'Draft', readOnly: true },
+    },
   ]);
 
   let translated = $state<Node[]>([

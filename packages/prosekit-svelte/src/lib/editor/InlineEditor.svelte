@@ -35,8 +35,10 @@
   // omitted and redeclared, and `aria-label` / `aria-labelledby` omitted
   // because `label` / `labelledBy` own the accessible name, for the reasons
   // `Editor` gives.
-  interface Props
-    extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'aria-label' | 'aria-labelledby'> {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'aria-label' | 'aria-labelledby'
+  > {
     /**
      * The grammar. Omitted, `defineInlineDocumentExtension()` plus the
      * Enter binding — built lazily, so an application passing its own never
