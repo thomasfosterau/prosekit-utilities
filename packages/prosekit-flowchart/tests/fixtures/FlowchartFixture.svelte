@@ -47,13 +47,17 @@
   type="button"
   onclick={() => {
     if (resetPayload !== undefined) chart?.resetTo(resetPayload);
-  }}>Reset</button
+  }}
 >
+  Reset
+</button>
 <button
   type="button"
   onclick={() => {
     snapshot = JSON.stringify(chart?.getSnapshot());
-  }}>Snapshot</button
+  }}
 >
+  Snapshot
+</button>
 
 <pre data-testid="snapshot">{snapshot}</pre>

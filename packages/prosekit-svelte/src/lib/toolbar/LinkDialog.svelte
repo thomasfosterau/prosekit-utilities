@@ -38,7 +38,10 @@
   // `title` is left out too: here it is the link's title, not the dialog's
   // tooltip. With no `Dialog.Description`, a caller's `aria-describedby`
   // is kept and describes the dialog.
-  interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'class' | 'id' | 'title'> {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'class' | 'id' | 'title'
+  > {
     /** The dialog element's `id`. */
     id?: string | undefined;
     /** Whether the dialog is shown. Bindable. */
@@ -132,7 +135,7 @@
     <Dialog.Overlay class="bg-base-300/60 fixed inset-0 z-40" />
     <Dialog.Content
       {...rest}
-      {...(id === undefined ? {} : { id })}
+      {...id === undefined ? {} : { id }}
       class={[
         'modal-box fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2',
         className,
@@ -140,7 +143,7 @@
     >
       <div class="flex items-start justify-between gap-4">
         <Dialog.Title class="text-lg font-semibold">{titleLabel}</Dialog.Title>
-        <Dialog.Close class="btn btn-sm btn-ghost -mr-1 -mt-1">{closeLabel}</Dialog.Close>
+        <Dialog.Close class="btn btn-sm btn-ghost -mt-1 -mr-1">{closeLabel}</Dialog.Close>
       </div>
 
       <form class="mt-4 flex flex-col gap-3" onsubmit={submit}>
@@ -158,7 +161,12 @@
 
         <label class="flex flex-col gap-1 text-sm" for={titleId}>
           {linkTitleLabel}
-          <input id={titleId} class="input input-bordered w-full" type="text" bind:value={titleValue} />
+          <input
+            id={titleId}
+            class="input input-bordered w-full"
+            type="text"
+            bind:value={titleValue}
+          />
         </label>
 
         {#if invalid}

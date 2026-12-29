@@ -76,7 +76,11 @@ A worked example: a form field that composes an app extension and an app toolbar
 ```svelte
 <!-- BlockEditorField.svelte -->
 <script lang="ts">
-  import { BlockEditor, createDefaultToolbarItems, type ToolbarItem } from '@thomasfosterau/prosekit-svelte';
+  import {
+    BlockEditor,
+    createDefaultToolbarItems,
+    type ToolbarItem,
+  } from '@thomasfosterau/prosekit-svelte';
   import type { NodeJSON } from '@thomasfosterau/prosekit-utilities';
   import { blockExtension } from '$lib/server/document-schema.ts';
 

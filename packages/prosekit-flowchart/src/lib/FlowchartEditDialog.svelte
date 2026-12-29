@@ -207,7 +207,7 @@
     <Dialog.Overlay class="bg-base-300/60 fixed inset-0 z-40" />
     <Dialog.Content
       {...rest}
-      {...(id === undefined ? {} : { id })}
+      {...id === undefined ? {} : { id }}
       class={[
         'modal-box fixed top-1/2 left-1/2 z-50 max-h-[calc(100svh-2rem)] w-[calc(100vw-2rem)] max-w-6xl -translate-x-1/2 -translate-y-1/2',
         className,

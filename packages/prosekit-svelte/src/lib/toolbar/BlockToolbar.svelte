@@ -60,11 +60,10 @@
   // is omitted: the toolbar renders its own. `id` is redeclared without
   // `null`, which bits-ui's primitives do not accept (they key node lookups
   // on it).
-  interface Props
-    extends Omit<
-      HTMLAttributes<HTMLDivElement>,
-      'children' | 'id' | 'aria-label' | 'aria-labelledby'
-    > {
+  interface Props extends Omit<
+    HTMLAttributes<HTMLDivElement>,
+    'children' | 'id' | 'aria-label' | 'aria-labelledby'
+  > {
     /** The toolbar element's `id`. */
     id?: string | undefined;
     /** The buttons and separators, in order. */
@@ -199,7 +198,7 @@
 
 <Toolbar.Root
   {...rest}
-  {...(id === undefined ? {} : { id })}
+  {...id === undefined ? {} : { id }}
   aria-label={label}
   aria-labelledby={labelledBy || undefined}
   class={[
@@ -213,9 +212,7 @@
     {:else}
       <Toolbar.Button
         disabled={item.isEnabled === undefined ? false : !item.isEnabled($editorStore)}
-        aria-pressed={item.kind === 'toggle'
-          ? (item.isActive?.($editorStore) ?? false)
-          : undefined}
+        aria-pressed={item.kind === 'toggle' ? (item.isActive?.($editorStore) ?? false) : undefined}
         class={[
           BUTTON_CLASS,
           item.kind === 'toggle' && item.isActive?.($editorStore) === true && PRESSED_CLASS,
@@ -227,12 +224,7 @@
     {/if}
   {/each}
 
-  <SlashMenu
-    commands={slashCommands}
-    label={insertLabel}
-    menuLabel={insertMenuLabel}
-    {dialogs}
-  >
+  <SlashMenu commands={slashCommands} label={insertLabel} menuLabel={insertMenuLabel} {dialogs}>
     {#snippet trigger({ props })}
       <Toolbar.Button {...props} class={BUTTON_CLASS}>{insertLabel}</Toolbar.Button>
     {/snippet}
