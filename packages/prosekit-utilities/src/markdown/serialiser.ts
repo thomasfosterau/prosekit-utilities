@@ -158,6 +158,25 @@ const besideBullet = (body: string, indent: string): string => {
   return ONLY_DASHES.test(distinct) ? `\n${indent}${distinct}` : ` ${distinct}`;
 };
 
+/** A block's Markdown, or a whole list's, with the type of the node it came from. */
+interface RenderedBlock {
+  readonly type: string;
+  readonly text: string;
+}
+
+/** Blocks separated by blank lines, except that a list directly under a paragraph stays tight. */
+const joinBlocks = (blocks: ReadonlyArray<RenderedBlock>): string =>
+  blocks
+    .map(({ type, text }, index) => {
+      if (index === 0) return text;
+      const tight =
+        type === 'list' &&
+        blocks[index - 1]?.type === 'paragraph' &&
+        INTERRUPTS_A_PARAGRAPH.test(text);
+      return `${tight ? '\n' : '\n\n'}${text}`;
+    })
+    .join('');
+
 // ---------------------------------------------------------------------------
 // The engine
 // ---------------------------------------------------------------------------
@@ -273,8 +292,8 @@ export function createMarkdownSerialiser(options?: {
   const serialiseListItem = (item: NodeJSON, index: number): string => {
     const marker = isOrdered(item) ? orderedMarker(item, index) : '-';
     const checkbox = checkboxOf(item);
-    const children = childrenOf(item);
-    const body = serialiseBlocks(children);
+    const rendered = renderBlocks(childrenOf(item));
+    const body = joinBlocks(rendered);
     const indent = ' '.repeat(marker.length + 1);
     const indented = body.replace(/\n(?=[^\n])/g, `\n${indent}`);
     const lead = String.isEmpty(checkbox) ? marker : `${marker} ${checkbox}`;
@@ -282,8 +301,7 @@ export function createMarkdownSerialiser(options?: {
     if (isOrdered(item)) return `${lead} ${indented}`;
     if (String.isEmpty(checkbox)) return `${lead}${besideBullet(indented, indent)}`;
     // A checkbox belongs to a paragraph's text, so any other block follows it.
-    const first = children.find((child) => String.isNonEmpty(serialiseBlocks([child])));
-    return `${lead}${first?.type === 'paragraph' ? ' ' : `\n\n${indent}`}${indented}`;
+    return `${lead}${rendered[0]?.type === 'paragraph' ? ' ' : `\n\n${indent}`}${indented}`;
   };
 
   /** Serialise a single block node (no trailing blank line). */
@@ -296,39 +314,30 @@ export function createMarkdownSerialiser(options?: {
     });
 
   /**
-   * Serialise an array of block nodes, grouping consecutive siblings of one
-   * list and separating blocks with blank lines, except that a list directly
-   * under a paragraph stays tight. Every other block is a group of its own,
-   * and one that renders to nothing is dropped.
+   * Render an array of block nodes, grouping consecutive siblings of one list.
+   * Every other block is a group of its own, and one that renders to nothing is
+   * dropped.
    *
    * In the prosemirror-flat-list model each `list` node is one item and
    * consecutive siblings form the list; a nested list is a `list` child inside
    * an item's content.
    */
-  const serialiseBlocks = (nodes: ReadonlyArray<NodeJSON>): string =>
+  const renderBlocks = (nodes: ReadonlyArray<NodeJSON>): ReadonlyArray<RenderedBlock> =>
     Array.match(nodes, {
-      onEmpty: () => '',
-      onNonEmpty: (present) => {
-        const rendered = Array.filterMap(Array.groupWith(present, sameList), (group) => {
+      onEmpty: () => [],
+      onNonEmpty: (present) =>
+        Array.filterMap(Array.groupWith(present, sameList), (group) => {
           const { type } = group[0];
           const text =
             type === 'list'
               ? Array.map(group, serialiseListItem).join('\n')
               : serialiseBlock(group[0]);
           return String.isNonEmpty(text) ? Result.succeed({ type, text }) : Result.failVoid;
-        });
-        return rendered
-          .map(({ type, text }, index) => {
-            if (index === 0) return text;
-            const tight =
-              type === 'list' &&
-              rendered[index - 1]?.type === 'paragraph' &&
-              INTERRUPTS_A_PARAGRAPH.test(text);
-            return `${tight ? '\n' : '\n\n'}${text}`;
-          })
-          .join('');
-      },
+        }),
     });
+
+  const serialiseBlocks = (nodes: ReadonlyArray<NodeJSON>): string =>
+    joinBlocks(renderBlocks(nodes));
 
   const context: MarkdownContext = {
     serialiseInline,

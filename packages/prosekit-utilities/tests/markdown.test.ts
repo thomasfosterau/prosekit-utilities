@@ -690,3 +690,18 @@ describe('document: a type named after an object method', () => {
     expect(document(doc)).toBe('a');
   });
 });
+
+describe('nested task lists', () => {
+  it('renders each level once, so depth does not double the work', () => {
+    const depth = 40;
+    const nested = Array.from({ length: depth }).reduce<NodeJSON>(
+      (inner) => listItem('task', {}, inner),
+      para(text('done')),
+    );
+    const lines = document(block(nested))
+      .split('\n')
+      .filter((line) => line.trim() !== '');
+    expect(lines).toHaveLength(depth);
+    expect(lines.at(-1)?.trim()).toBe('- [ ] done');
+  });
+});
