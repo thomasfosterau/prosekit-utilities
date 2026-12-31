@@ -16,7 +16,11 @@
 
 import { describe, expect, it } from 'vite-plus/test';
 import * as Schema from 'effect/Schema';
-import { EMPTY_FLOWCHART, parseFlowchartData } from '../../src/lib/node/data.ts';
+import {
+  decodeFlowchartData,
+  EMPTY_FLOWCHART,
+  parseFlowchartData,
+} from '../../src/lib/node/data.ts';
 
 const toJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 
@@ -84,5 +88,20 @@ describe('parseFlowchartData', () => {
     const secondFlowchartData = parseFlowchartData('not json');
     expect(firstFlowchartData).toEqual(EMPTY_FLOWCHART);
     expect(firstFlowchartData).not.toBe(secondFlowchartData);
+  });
+});
+
+describe('decodeFlowchartData', () => {
+  it('drops a node whose coordinates are markup', () => {
+    const good = { id: 'b', position: { x: 1, y: 2 }, data: { label: 'B' } };
+    const bad = { id: 'a', position: { x: '0)"/><img src=x>', y: 0 }, data: { label: 'A' } };
+    expect(decodeFlowchartData({ nodes: [bad, good], edges: [] })).toEqual({
+      nodes: [good],
+      edges: [],
+    });
+  });
+
+  it.each([null, 'x', []])('reads %j as an empty payload', (value) => {
+    expect(decodeFlowchartData(value)).toEqual(EMPTY_FLOWCHART);
   });
 });

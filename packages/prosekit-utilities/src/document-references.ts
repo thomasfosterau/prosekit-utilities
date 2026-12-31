@@ -71,30 +71,42 @@ const decodeCitation = /* @__PURE__ */ Schema.decodeUnknownOption(
   }),
 );
 
-/** The mentions of one node subtree, in document order, duplicates kept. */
+/**
+ * The mentions of one node subtree, in document order, duplicates kept. The
+ * type is compared before decoding, because decoding every node of a document
+ * costs far more than walking it.
+ */
 function mentionParts(nodes: ReadonlyArray<unknown>): Array<DocumentMention> {
   return Array.flatMap(nodes, (node) => {
     if (!Predicate.isObject(node)) return [];
-    const own = Array.fromOption(
-      Option.map(decodeMention(node), ({ attrs }) => ({
-        id: attrs.id,
-        label: Predicate.isString(attrs.label) ? attrs.label : '',
-      })),
-    );
+    const own =
+      Predicate.hasProperty(node, 'type') && node.type === 'mention'
+        ? Array.fromOption(
+            Option.map(decodeMention(node), ({ attrs }) => ({
+              id: attrs.id,
+              label: Predicate.isString(attrs.label) ? attrs.label : '',
+            })),
+          )
+        : [];
     return Predicate.hasProperty(node, 'content') && Array.isArray(node.content)
       ? [...own, ...mentionParts(node.content)]
       : own;
   });
 }
 
-/** The cited work ids of one node subtree, in document order, duplicates kept. */
+/**
+ * The cited work ids of one node subtree, in document order, duplicates kept.
+ * The type is compared first, as in {@link mentionParts}.
+ */
 function citationParts(nodes: ReadonlyArray<unknown>): Array<string> {
   return Array.flatMap(nodes, (node) => {
     if (!Predicate.isObject(node)) return [];
     const marks: ReadonlyArray<unknown> =
       Predicate.hasProperty(node, 'marks') && Array.isArray(node.marks) ? node.marks : [];
     const own = Array.flatMap(marks, (mark) =>
-      Array.fromOption(Option.map(decodeCitation(mark), ({ attrs }) => attrs.workId)),
+      Predicate.hasProperty(mark, 'type') && mark.type === 'citation'
+        ? Array.fromOption(Option.map(decodeCitation(mark), ({ attrs }) => attrs.workId))
+        : [],
     );
     return Predicate.hasProperty(node, 'content') && Array.isArray(node.content)
       ? [...own, ...citationParts(node.content)]

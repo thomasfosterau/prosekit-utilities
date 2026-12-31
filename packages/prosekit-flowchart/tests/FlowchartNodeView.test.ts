@@ -71,6 +71,26 @@ test('an empty payload still renders the empty-state SVG', async () => {
   await expect.element(screen.getByRole('img', { name: 'Empty flowchart' })).toBeInTheDocument();
 });
 
+test('a stored payload cannot put markup in the preview', async () => {
+  const data = {
+    nodes: [
+      { id: 'a', position: { x: '0)"/><img src=x>', y: 0 }, data: { label: 'A' } },
+      ...ONE_NODE.nodes,
+    ],
+    edges: [],
+  };
+  const screen = await render(FlowchartNodeView, {
+    node: writable(flowchartType.create({ data })),
+    selected: writable(false),
+    setAttrs: vi.fn<(attrs: Attrs) => void>(),
+  });
+
+  await expect
+    .element(screen.getByRole('img', { name: 'Flowchart diagram with 1 node(s)' }))
+    .toBeInTheDocument();
+  expect(screen.container.querySelector('img')).toBeNull();
+});
+
 test('the Edit button label is a prop', async () => {
   const screen = await render(FlowchartNodeView, {
     node: writable(nodeWith(ONE_NODE)),

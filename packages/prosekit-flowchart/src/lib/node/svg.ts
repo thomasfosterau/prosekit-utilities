@@ -54,6 +54,13 @@ interface SizedNode extends FlowchartNode {
   height: number;
 }
 
+/**
+ * Whether a node can be drawn. Its coordinates go into the markup unescaped,
+ * so this holds them to numbers whatever the caller's types claimed.
+ */
+const isDrawable = ({ position }: FlowchartNode): boolean =>
+  Number.isFinite(position.x) && Number.isFinite(position.y);
+
 function sizeNode(node: FlowchartNode): SizedNode {
   const label = node.data.label;
   const width = Math.max(MIN_NODE_WIDTH, label.length * CHAR_WIDTH + NODE_PADDING_X * 2);
@@ -65,14 +72,15 @@ function sizeNode(node: FlowchartNode): SizedNode {
  *
  * The SVG uses `currentColor` for strokes and text so it adapts to the
  * surrounding theme. Width is constrained to the container via `width="100%"`;
- * height is derived from the viewBox aspect ratio.
+ * height is derived from the viewBox aspect ratio. A node whose coordinates
+ * are not finite numbers is left out.
  */
 export function generateFlowchartSvg(data: FlowchartData, labels?: FlowchartSvgLabels): string {
   const emptyLabel = labels?.emptyLabel ?? DEFAULT_EMPTY_LABEL;
   const diagramLabel = labels?.diagramLabel ?? defaultDiagramLabel;
   const untitledLabel = labels?.untitledLabel ?? DEFAULT_UNTITLED_LABEL;
 
-  const sized = data.nodes.map(sizeNode);
+  const sized = data.nodes.filter(isDrawable).map(sizeNode);
 
   if (Array.isArrayEmpty(sized)) {
     return (

@@ -165,6 +165,8 @@ export default defineConfig({
       'eslint/no-underscore-dangle': ['error', { allow: ['_tag'] }],
       // Vitest's `expect(value, message)` takes a failure message second.
       'vitest/valid-expect': ['error', { maxArgs: 2 }],
+      // `expectSurvives` reads Markdown back and asserts on what it means.
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectSurvives'] }],
       // `it.effect` bodies are test blocks; `expect` inside them is not
       // standalone.
       'vitest/no-standalone-expect': ['error', { additionalTestBlockFunctions: ['it.effect'] }],
@@ -202,6 +204,23 @@ export default defineConfig({
         rules: {
           'effect/casting-awareness': 'off',
           'typescript/no-unsafe-type-assertion': 'off',
+        },
+      },
+      // Walks that run over every node of a document, per write or per
+      // response. Loops with an early return and native sets took the
+      // allow-list walk of a 500-paragraph document from 0.57 ms to 0.32 ms;
+      // the Markdown inline pass edits its pieces in place as delimiters
+      // resolve.
+      {
+        files: [
+          'packages/prosekit-utilities/src/allow-list.ts',
+          'packages/prosekit-utilities/src/markdown/inline.ts',
+          'packages/prosekit-utilities/src/markdown/serialiser.ts',
+        ],
+        rules: {
+          'effect/avoid-native-object-helpers': 'off',
+          'effect/imperative-loops': 'off',
+          'effect/prefer-option-over-null': 'off',
         },
       },
     ],

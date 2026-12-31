@@ -19,15 +19,12 @@
   behaviour.
 -->
 <script lang="ts">
-  import {
-    fromEditorDocument,
-    toEditorDocument,
-    type NodeJSON,
-  } from '@thomasfosterau/prosekit-utilities';
+  import type { NodeJSON } from '@thomasfosterau/prosekit-utilities';
   import { defineInlineDocumentExtension } from '@thomasfosterau/prosekit-utilities/prosekit';
   import { defineKeymap, union, type Extension } from 'prosekit/core';
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
+  import DocumentField from './DocumentField.svelte';
   import EditorMount from './Editor.svelte';
 
   // The wrapper's native attributes (`id`, `data-*`, `aria-*`, …) pass
@@ -47,12 +44,24 @@
     extension?: Extension | undefined;
     /** The envelope `type` of the stored document. */
     documentType?: string | undefined;
-    /** Two-way bound current content, in editor (`doc`) shape. */
+    /**
+     * Two-way bound current content. It is written in editor (`doc`) shape;
+     * assign it a document in either shape to replace what the editor shows,
+     * or `undefined` to empty it.
+     */
     content?: NodeJSON | undefined;
     /** Content the editor is created with, in either shape. */
     defaultContent?: NodeJSON | undefined;
     /** Form field name. Given one, a hidden input carries the document's JSON. */
     name?: string | undefined;
+    /**
+     * When the hidden input is written. `'change'` (the default) keeps its
+     * `value` current on every edit. `'submit'` writes the document only as
+     * the form is submitted or read with `new FormData(form)`, which saves
+     * serialising a very long document on every keystroke; `input.value`
+     * then stays what the page was rendered with.
+     */
+    fieldUpdate?: 'change' | 'submit' | undefined;
     /** Accessible name of the wrapper. */
     label?: string | undefined;
     /**
@@ -73,6 +82,7 @@
     content = $bindable(),
     defaultContent,
     name,
+    fieldUpdate = 'change',
     label,
     labelledBy,
     class: className,
@@ -86,24 +96,13 @@
   // svelte-ignore state_referenced_locally
   const resolvedExtension =
     extension ?? union(defineInlineDocumentExtension(), defineKeymap({ Enter: () => true }));
-
-  const toStored = $derived(fromEditorDocument(documentType));
-
-  const editorDefaultContent = $derived(
-    defaultContent === undefined ? undefined : toEditorDocument(defaultContent),
-  );
-
-  const serialised = $derived.by(() => {
-    const current = content ?? defaultContent;
-    return current === undefined ? undefined : JSON.stringify(toStored(current));
-  });
 </script>
 
 <EditorMount
   {...rest}
   bind:content
   extension={resolvedExtension}
-  defaultContent={editorDefaultContent}
+  {defaultContent}
   {label}
   {labelledBy}
   class={className}
@@ -113,6 +112,6 @@
   {/if}
 </EditorMount>
 
-{#if name !== undefined && serialised !== undefined}
-  <input type="hidden" {name} value={serialised} />
+{#if name !== undefined}
+  <DocumentField {name} {documentType} {fieldUpdate} current={content ?? defaultContent} />
 {/if}

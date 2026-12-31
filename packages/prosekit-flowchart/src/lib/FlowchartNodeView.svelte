@@ -21,7 +21,7 @@
   import type { Attrs, Node as ProseMirrorNode } from '@prosekit/pm/model';
   import type { Writable } from 'svelte/store';
   import FlowchartEditDialog from './FlowchartEditDialog.svelte';
-  import { EMPTY_FLOWCHART } from './node/data.ts';
+  import { decodeFlowchartData } from './node/data.ts';
   import type { FlowchartData } from './node/schema.ts';
   import { generateFlowchartSvg } from './node/svg.ts';
 
@@ -46,9 +46,9 @@
   // `undefined` before mount and after unmount.
   let dialog: FlowchartEditDialog | undefined = $state();
 
-  const data = $derived<FlowchartData>(
-    ($node.attrs as { data?: FlowchartData }).data ?? EMPTY_FLOWCHART,
-  );
+  // Decoded, not cast: a stored document can carry anything in `data`, and the
+  // SVG made from it is inserted as HTML below.
+  const data = $derived(decodeFlowchartData($node.attrs['data'] ?? null));
   const svg = $derived(generateFlowchartSvg(data));
 
   function openEditor(): void {
@@ -69,8 +69,8 @@
 >
   <div class="flowchart-preview overflow-hidden">
     <!-- The SVG comes from this package's own escape-aware serialiser
-         (`./node/svg.ts`), which XML-escapes every label; it is never
-         user-supplied HTML. -->
+         (`./node/svg.ts`), which XML-escapes every label and draws only
+         numeric coordinates; it is never user-supplied HTML. -->
     {@html svg}
   </div>
   <button
