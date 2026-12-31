@@ -1,5 +1,16 @@
 # @thomasfosterau/prosekit-flowchart
 
+## 0.2.3
+
+### Patch Changes
+
+- 13719cf: `Flowchart` applies a later change to `interactive`, `nodeLabelLabel` or `untitledLabel` to the nodes already on the canvas, and gives new nodes and edges `crypto.randomUUID()` ids.
+- 2defe9f: Spell out the one-letter parameter names in the declarations and doc comments, so an editor shows what each argument is. Behaviour is unchanged.
+- Updated dependencies [2defe9f]
+- Updated dependencies [13719cf]
+  - @thomasfosterau/prosekit-utilities@0.2.3
+  - @thomasfosterau/prosekit-svelte@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes
