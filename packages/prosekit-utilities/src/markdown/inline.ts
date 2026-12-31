@@ -236,8 +236,23 @@ const unreadableSpan = (
     : undefined;
 };
 
-/** Writes one unreadable span as HTML, and reports whether there was one. */
-const replaceUnreadable = (pieces: ReadonlyArray<Piece>, edge: string): boolean => {
+/** Where each span opens, for `replaceUnreadable` to go back to. */
+const openingsOf = (pieces: ReadonlyArray<Piece>): ReadonlyMap<Span, number> => {
+  const openings = new Map<Span, number>();
+  pieces.forEach((piece, at) => {
+    if (piece.kind === 'open') openings.set(piece.span, at);
+  });
+  return openings;
+};
+
+/**
+ * Writes every unreadable span as HTML.
+ *
+ * Changing a span changes the runs beside its two ends, so the scan goes back
+ * to the start of the run before its opening rather than to the first piece.
+ */
+const replaceUnreadable = (pieces: ReadonlyArray<Piece>, edge: string): void => {
+  const openings = openingsOf(pieces);
   let from = 0;
   while (from < pieces.length) {
     const character = delimiterCharacter(pieces[from]);
@@ -247,12 +262,12 @@ const replaceUnreadable = (pieces: ReadonlyArray<Piece>, edge: string): boolean 
       const span = unreadableSpan(pieces, from, to, edge);
       if (span !== undefined) {
         span.html = true;
-        return true;
+        to = Math.min(from, openings.get(span) ?? 0);
+        while (to > 0 && delimiterCharacter(pieces[to - 1]) !== undefined) to -= 1;
       }
     }
     from = to;
   }
-  return false;
 };
 
 /** A line of `=` after a hard break, which would make a heading of the line above. */
@@ -260,7 +275,7 @@ const UNDERLINE = /\n(?==+[ \t]*(?:$|\\\n))/g;
 
 /** `edge` stands for the unseen text on either side; `''` is a line's own edge. */
 const renderPieces = (pieces: ReadonlyArray<Piece>, edge: string): string => {
-  while (replaceUnreadable(pieces, edge));
+  replaceUnreadable(pieces, edge);
   let out = '';
   let afterBreak = false;
   for (const piece of pieces) {

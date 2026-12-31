@@ -49,7 +49,7 @@ jobs:
             vp-task-v2-${{ runner.os }}-node-${{ matrix.node }}-
       # The revision the pinned `playwright` expects, with its apt libraries.
       - name: Install Chromium for the browser suites
-        run: vp exec playwright install --with-deps chromium
+        run: vp exec playwright install --with-deps --only-shell chromium
       - name: Run CI
         # Format, lint and type checks don't depend on Node: the latest leg runs only ci:node.
         run: vp run ${{ matrix.node == 'lts' && 'ci' || 'ci:node' }}
