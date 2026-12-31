@@ -112,10 +112,6 @@ describe('defineFlowchart', () => {
     onTestFinished(() => mounted.unmount());
     expect(mounted.commands.updateFlowchartData(0, EMPTY_FLOWCHART)).toBe(false);
   });
-
-  it('defineFlowchart() returns an extension object', () => {
-    expect(defineFlowchart()).toBeTruthy();
-  });
 });
 
 describe('flowchart parseDOM.getAttrs (DOM round-trip)', () => {

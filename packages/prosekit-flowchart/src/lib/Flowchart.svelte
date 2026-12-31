@@ -116,6 +116,15 @@
   let nodes = $state<Node[]>(untrack(() => toFlowNodes(data)));
   let edges = $state<Edge[]>(untrack(() => toFlowEdges(data)));
 
+  // Existing nodes follow a later change to `interactive` or the copy. Only
+  // `data` is rewritten, so positions, selection and labels are kept.
+  $effect(() => {
+    const canvas = { readOnly: !interactive, labels };
+    untrack(() => {
+      nodes = nodes.map((node) => ({ ...node, data: { ...node.data, ...canvas } }));
+    });
+  });
+
   /** Replace the canvas state with the given payload. */
   export function resetTo(payload: FlowchartData): void {
     nodes = toFlowNodes(payload);
@@ -157,7 +166,7 @@
   const nodeTypes: NodeTypes = { editable: EditableNode };
 
   function newId(prefix: string): string {
-    return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    return `${prefix}-${crypto.randomUUID()}`;
   }
 
   function handleConnect(connection: Connection): void {

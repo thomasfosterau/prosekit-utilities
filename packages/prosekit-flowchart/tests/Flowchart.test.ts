@@ -3,6 +3,7 @@
  */
 
 import { expect, test } from 'vite-plus/test';
+import { userEvent } from 'vite-plus/test/browser';
 import { render } from 'vitest-browser-svelte';
 import type { FlowchartData } from '../src/lib/node/schema.ts';
 import { parseFlowchartData } from '../src/lib/node/data.ts';
@@ -136,4 +137,32 @@ test('an interactive canvas offers the Controls', async () => {
   const screen = await render(FlowchartFixture, { data: TWO_NODES, interactive: true });
 
   await expect.element(screen.getByRole('button', { name: 'Zoom In' })).toBeInTheDocument();
+});
+
+test('existing nodes follow a later `interactive` change, and keep their data', async () => {
+  const screen = await render(FlowchartFixture, { data: TWO_NODES, interactive: false });
+  const start = screen.getByRole('button', { name: 'Start', exact: false });
+
+  await start.dblClick();
+  expect(screen.getByRole('textbox').elements()).toHaveLength(0);
+
+  await screen.rerender({ interactive: true });
+  await start.dblClick();
+  await expect.element(screen.getByRole('textbox', { name: 'Node label' })).toHaveValue('Start');
+  await userEvent.keyboard('{Escape}');
+
+  await screen.rerender({ interactive: false });
+  await start.dblClick();
+  expect(screen.getByRole('textbox').elements()).toHaveLength(0);
+  expect(await snapshot(screen)).toEqual(TWO_NODES);
+});
+
+test('existing nodes follow a later copy change', async () => {
+  const blank = { nodes: [{ id: 'a', position: { x: 0, y: 0 }, data: { label: '' } }], edges: [] };
+  const screen = await render(FlowchartFixture, { data: blank });
+  await expect.element(screen.getByText('Untitled')).toBeInTheDocument();
+
+  await screen.rerender({ untitledLabel: 'Sans titre' });
+
+  await expect.element(screen.getByText('Sans titre')).toBeInTheDocument();
 });

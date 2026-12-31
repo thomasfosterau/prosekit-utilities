@@ -24,45 +24,30 @@ const INLINE_DOC = {
   content: [{ type: 'text', text: 'hi', marks: [{ type: 'bold' }] }],
 };
 
-describe('shared registry cache: inline forced first', () => {
-  const { block, inline, blockCache: cache } = createSharedCacheFixture();
-
-  it('nothing is derived until a document is validated', () => {
+describe('shared registry cache', () => {
+  it('inline forced first: nothing is derived until then, and block reuses the derivation', () => {
+    const { block, inline, blockCache: cache } = createSharedCacheFixture();
     expect(MutableHashMap.size(cache.nodeCache)).toBe(0);
     expect(MutableHashMap.size(cache.markCache)).toBe(0);
-  });
 
-  it('decodes the inline document correctly when forced first', () => {
     expect(Schema.decodeUnknownSync(inline.Document)(INLINE_DOC)).toEqual(INLINE_DOC);
     // The shared structure is now in the cache.
-    expect(MutableHashMap.has(cache.markCache, 'bold')).toBe(true);
-    expect(MutableHashMap.has(cache.nodeCache, 'text')).toBe(true);
-  });
-
-  it('decodes the block document correctly afterwards, sharing the mark/text derivation', () => {
     const marks = Option.getOrUndefined(MutableHashMap.get(cache.markCache, 'bold'));
     const text = Option.getOrUndefined(MutableHashMap.get(cache.nodeCache, 'text'));
     expect(marks).toBeDefined();
     expect(text).toBeDefined();
+
     expect(Schema.decodeUnknownSync(block.Document)(BLOCK_DOC)).toEqual(BLOCK_DOC);
     // Reused, not rebuilt.
     expect(Option.getOrUndefined(MutableHashMap.get(cache.markCache, 'bold'))).toBe(marks);
     expect(Option.getOrUndefined(MutableHashMap.get(cache.nodeCache, 'text'))).toBe(text);
   });
-});
 
-describe('shared registry cache: block forced first', () => {
-  const { block, inline } = createSharedCacheFixture();
-
-  it('decodes the block document correctly when forced first', () => {
+  it('block forced first: inline decodes afterwards, without admitting the block grammar', () => {
+    const { block, inline } = createSharedCacheFixture();
     expect(Schema.decodeUnknownSync(block.Document)(BLOCK_DOC)).toEqual(BLOCK_DOC);
-  });
-
-  it('decodes the inline document correctly afterwards', () => {
     expect(Schema.decodeUnknownSync(inline.Document)(INLINE_DOC)).toEqual(INLINE_DOC);
-  });
 
-  it('does not let the block grammar leak into the inline one through the shared cache', () => {
     // Memoisation is by name, and the two grammars register the same-named
     // types identically — so sharing is safe, but it must not widen what the
     // inline document admits.
