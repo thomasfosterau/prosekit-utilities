@@ -24,10 +24,10 @@
 <script lang="ts" generics="E extends import('prosekit/core').Extension">
   import 'prosekit/basic/style.css';
   import 'prosekit/basic/typography.css';
-  import type { NodeJSON } from '@thomasfosterau/prosekit-utilities';
+  import { toEditorDocument, type NodeJSON } from '@thomasfosterau/prosekit-utilities';
   import { createEditor, type NodeJSON as ProseKitNodeJSON } from 'prosekit/core';
   import { ProseKit, useDocChange } from 'prosekit/svelte';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import type { HTMLAttributes } from 'svelte/elements';
 
   // `children` is omitted and redeclared because Svelte's own
@@ -49,12 +49,17 @@
   > {
     /** The grammar and behaviour this editor is built from. */
     extension: E;
-    /** Two-way bound current content; reflects user edits. */
+    /**
+     * Two-way bound current content. It reflects user edits, and assigning it
+     * a new value replaces the document: `undefined` empties the editor, and
+     * `content` then holds the empty document. Mutating the value in place
+     * does nothing.
+     */
     content?: NodeJSON | undefined;
     /**
      * Content the editor is created with. Decoupled from `content` so an
      * update form can pre-populate without retriggering editor recreation as
-     * the user types.
+     * the user types. A later change to it does nothing: assign `content`.
      */
     defaultContent?: NodeJSON | undefined;
     /**
@@ -97,14 +102,42 @@
     // The library's `NodeJSON` is the deeply-readonly twin of ProseKit's; the
     // value is the same object either way, and `createEditor` only reads it.
     ...(initialContent !== undefined && {
-      defaultContent: initialContent as ProseKitNodeJSON,
+      defaultContent: toEditorDocument(initialContent) as ProseKitNodeJSON,
     }),
   });
+
+  // The value of `content` the editor already shows. Any other value is a
+  // write from the parent.
+  // svelte-ignore state_referenced_locally
+  let shown = content;
+
+  function emit(): void {
+    content = editor.getDocJSON();
+    // Read back, because a parent's `$state` stores a proxy of what it is given.
+    shown = content;
+  }
 
   // `useDocChange` returns its dispose function, which `$effect` re-uses as
   // the cleanup — ProseKit's hooks are not Svelte-aware, so this is the
   // wiring that unsubscribes the document listener on unmount.
-  $effect(() => useDocChange(() => (content = editor.getDocJSON()), { editor }));
+  $effect(() => useDocChange(emit, { editor }));
+
+  $effect(() => {
+    const next = content;
+    if (next !== shown) untrack(() => show(next));
+  });
+
+  /** Replaces the document with the parent's, unless it is already the same. */
+  function show(next: NodeJSON | undefined): void {
+    shown = next;
+    const doc =
+      next === undefined
+        ? editor.schema.topNodeType.createAndFill()
+        : editor.schema.nodeFromJSON(toEditorDocument(next));
+    // Setting an equal document would only lose the caret.
+    if (doc !== null && !doc.eq(editor.state.doc)) editor.setContent(doc);
+    if (next === undefined) emit();
+  }
 </script>
 
 <div

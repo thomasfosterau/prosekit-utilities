@@ -35,7 +35,8 @@ const asProtocol = (scheme: string): string => {
  *
  * Allowed: any of `options.schemes` (default `http`, `https`, `mailto`),
  * root-relative paths (`/foo`, but not `//evil.example` or `/\evil.example`,
- * both of which resolve off-origin), and fragment links (`#bar`).
+ * both of which resolve off-origin, nor either with a tab or line ending
+ * between the slashes, which a browser drops), and fragment links (`#bar`).
  *
  * The scheme is read off `new URL()` rather than compared as a string
  * prefix, which is what makes the obfuscated forms fail: the WHATWG parser
@@ -49,7 +50,9 @@ export function isSafeHref(
   options?: { readonly schemes?: ReadonlyArray<string> },
 ): href is string {
   if (!Predicate.isString(href)) return false;
-  const trimmed = href.trim();
+  // A browser drops tabs and line endings anywhere in a URL, so `/\t/evil` is
+  // `//evil`: the prefix tests below must see what it will.
+  const trimmed = href.replace(/[\t\n\r]/g, '').trim();
   if (String.isEmpty(trimmed)) return false;
   if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
     return true;

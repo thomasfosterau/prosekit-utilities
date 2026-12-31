@@ -403,7 +403,7 @@ describe('document: tables', () => {
           ],
         }),
       ),
-    ).toBe('| a\\\\|b c |\n| --- |');
+    ).toBe('| a\\|b c |\n| --- |');
   });
 
   it('pads short rows out to the widest row s column count', () => {
@@ -678,5 +678,15 @@ describe('createMarkdownSerialiser', () => {
   it('leaves the default instance untouched', () => {
     createMarkdownSerialiser({ blocks: { horizontalRule: () => '***' } });
     expect(document(block({ type: 'horizontalRule' }))).toBe('---');
+  });
+});
+
+describe('document: a type named after an object method', () => {
+  it('is unknown, like any other type with no serialiser', () => {
+    const doc = block({
+      type: 'constructor',
+      content: [text('a', [{ type: 'constructor' }]), { type: 'toString' }],
+    });
+    expect(document(doc)).toBe('a');
   });
 });

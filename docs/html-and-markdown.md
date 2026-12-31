@@ -40,12 +40,19 @@ On the server this resolves to `linkedom`, never `happy-dom`: happy-dom pulls in
 
 `createMarkdownSerialiser` builds a serialiser from the stock cases (paragraph, heading, blockquote, code block, horizontal rule, image, table, the flat-list model, hard break, five marks); the `blocks`, `inlines` and `marks` option maps merge over them. `toMarkdown` is the default instance. `document` returns trimmed multi-line Markdown and `inline` a trimmed single line. A `BlockSerialiser` or `InlineSerialiser` receives a `MarkdownContext` (`serialiseInline`, `serialiseBlocks`, `escape`) so it renders its children exactly as the stock cases do; return `''` to drop the node. A `MarkSerialiser` wraps already-rendered text.
 
+The output reads back as the document in a CommonMark reader with the GFM extensions, apart from what Markdown has no form for (underline, toggle items, a mark on a space). Some of it is not what a hand-written document would use:
+
+- Emphasis that no delimiter can express, such as bold punctuation inside a word, is written as `<strong>`, `<em>` or `<del>`. A reader that drops inline HTML loses the emphasis and keeps the text.
+- A hard break becomes a space in a heading, a table cell and `inline()`, which are one line long.
+- Whitespace at the start of a paragraph is written as `&#32;` or `&#9;`.
+- GFM has no checkbox without text beside it, so a task item that is empty or starts with another block reads as a literal `[ ]`.
+
 | Export | Notes |
 | --- | --- |
 | `mentionMarkdown` | A mention as its escaped `@label`; the id has no Markdown form. |
 | `figureMarkdown` | The image line followed by the caption as an italic paragraph. |
 | `sidenoteMarkdown` | The Pandoc inline footnote form, `^[…]`. A nested sidenote is flattened to its body first. |
-| `escapeMarkdown` | Backslash-escapes the CommonMark inline metacharacters. Exported for an application's own serialisers. |
+| `escapeMarkdown` | Backslash-escapes the CommonMark inline metacharacters and the `://` of a bare URL, and turns a line ending into a space. Exported for an application's own serialisers. |
 
 ```ts
 import {

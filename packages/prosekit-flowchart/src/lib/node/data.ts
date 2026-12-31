@@ -24,14 +24,14 @@ import {
 export type FlowchartPosition = FlowchartNodeSchema['position'];
 
 /**
- * Parses a JSON string to `unknown`, or `Option.none()` when it is not JSON.
+ * Parses a JSON string to a JSON value, or `Option.none()` when it is not JSON.
  *
  * Built once at module scope, alongside the per-element decoders below:
  * `parseFlowchartData` runs per flowchart block on every server render, so
  * none of these decoders must be rebuilt per call.
  */
 const decodeJson = /* @__PURE__ */ Schema.decodeUnknownOption(
-  /* @__PURE__ */ Schema.fromJsonString(Schema.Unknown),
+  /* @__PURE__ */ Schema.fromJsonString(Schema.Json),
 );
 
 /** Decodes a single node, dropping it (via `Option.none()`) if malformed. */
@@ -52,17 +52,25 @@ export const EMPTY_FLOWCHART: FlowchartDataSchema = { nodes: [], edges: [] };
  * `FlowchartEdge` — a single malformed entry is dropped, not the whole array.
  */
 export function parseFlowchartData(input: string): FlowchartDataSchema {
-  const decoded = decodeJson(input);
-  if (Option.isNone(decoded)) return { ...EMPTY_FLOWCHART };
-  const parsed = decoded.value;
-  if (!Predicate.isObjectOrArray(parsed)) return { ...EMPTY_FLOWCHART };
+  return decodeFlowchartData(Option.getOrNull(decodeJson(input)));
+}
+
+/**
+ * Reads a `FlowchartData` payload out of any JSON value, with the same per-entry
+ * tolerance as {@link parseFlowchartData}.
+ *
+ * For a `flowchart` node's `data` attribute as an editor holds it: neither
+ * ProseMirror nor a document schema without `FLOWCHART_ATTRIBUTE_OVERRIDES`
+ * checks what a stored document put there.
+ */
+export function decodeFlowchartData(value: Schema.Json): FlowchartDataSchema {
   const nodes =
-    Predicate.hasProperty(parsed, 'nodes') && globalThis.Array.isArray(parsed.nodes)
-      ? Array.getSomes(parsed.nodes.map((node) => decodeFlowchartNode(node)))
+    Predicate.hasProperty(value, 'nodes') && globalThis.Array.isArray(value.nodes)
+      ? Array.getSomes(value.nodes.map((node) => decodeFlowchartNode(node)))
       : [];
   const edges =
-    Predicate.hasProperty(parsed, 'edges') && globalThis.Array.isArray(parsed.edges)
-      ? Array.getSomes(parsed.edges.map((edge) => decodeFlowchartEdge(edge)))
+    Predicate.hasProperty(value, 'edges') && globalThis.Array.isArray(value.edges)
+      ? Array.getSomes(value.edges.map((edge) => decodeFlowchartEdge(edge)))
       : [];
   return { nodes, edges };
 }

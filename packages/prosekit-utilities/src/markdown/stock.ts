@@ -10,11 +10,14 @@
  */
 
 import * as Array from 'effect/Array';
+import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
 import * as String from 'effect/String';
 import type { DocumentJSON, MarkJSON, NodeJSON } from '../json.ts';
 import { isSafeHref } from '../url-safety.ts';
-import type { BlockSerialiser, InlineSerialiser, MarkSerialiser } from './serialiser.ts';
+import { linkDestination, longestBacktickRun } from './escape.ts';
+import { type Emphasis, type MarkRendering, lineStart, singleLine } from './inline.ts';
+import type { BlockSerialiser, InlineSerialiser } from './serialiser.ts';
 
 /**
  * A node's children as an array, whether or not it has any.
@@ -30,42 +33,43 @@ export const childrenOf = (node: NodeJSON | DocumentJSON): ReadonlyArray<NodeJSO
 // Marks
 // ---------------------------------------------------------------------------
 
-/** `` `code` `` — verbatim, so the engine skips escaping and other emphasis. */
-const codeMarkdown: MarkSerialiser = (text) => `\`${text}\``;
+/** How a stock mark is written, given the mark; `None` when this one has no safe form. */
+export type StockMark = (mark: MarkJSON) => Option.Option<MarkRendering>;
 
-/** `~~strike~~`. */
-const strikeMarkdown: MarkSerialiser = (text) => `~~${text}~~`;
-
-/** `*italic*`. */
-const italicMarkdown: MarkSerialiser = (text) => `*${text}*`;
-
-/** `**bold**`. */
-const boldMarkdown: MarkSerialiser = (text) => `**${text}**`;
+const emphasis =
+  (delimiter: Emphasis['delimiter'], element: Emphasis['element']): StockMark =>
+  () =>
+    Option.some({ kind: 'emphasis', emphasis: { delimiter, element } });
 
 /**
  * `[text](href)`, but only for an `href` the safe-URL allow-list admits — an
  * unsafe scheme degrades to the plain (still styled) link text rather than
  * emitting an executable URI.
  */
-const linkMarkdown: MarkSerialiser = (text, mark: MarkJSON) => {
-  const href = mark.attrs?.href;
-  return isSafeHref(href) ? `[${text}](${href.trim()})` : text;
-};
+const link: StockMark = (mark) =>
+  Option.map(
+    Option.liftPredicate(mark.attrs?.href, (href) => isSafeHref(href)),
+    (href) => ({
+      kind: 'bracket',
+      open: '[',
+      close: `](${linkDestination(href)})`,
+    }),
+  );
 
 /**
- * The marks with a Markdown rendering.
+ * The marks with a Markdown rendering, apart from `code`, whose content is
+ * verbatim and so is the engine's.
  *
  * Underline, highlight, subscript and superscript are deliberately absent:
  * CommonMark has no form for them, and a mark with no entry passes its text
  * through unchanged, which is what both source applications do.
  */
 export const stockMarks = {
-  bold: boldMarkdown,
-  code: codeMarkdown,
-  italic: italicMarkdown,
-  link: linkMarkdown,
-  strike: strikeMarkdown,
-} satisfies Record<string, MarkSerialiser>;
+  bold: /* @__PURE__ */ emphasis('**', 'strong'),
+  italic: /* @__PURE__ */ emphasis('*', 'em'),
+  link,
+  strike: /* @__PURE__ */ emphasis('~~', 'del'),
+} satisfies Record<string, StockMark>;
 
 // ---------------------------------------------------------------------------
 // Inline nodes
@@ -87,15 +91,18 @@ export const stockInlines = {
 // Block nodes
 // ---------------------------------------------------------------------------
 
+/** Rendered inline content as a block of its own, its leading whitespace kept literal. */
+export const inlineBlock = (inline: string): string => lineStart(inline.trimEnd());
+
 /** A paragraph: its inline content, nothing more. */
 const paragraphMarkdown: BlockSerialiser = (node, context) =>
-  context.serialiseInline(childrenOf(node));
+  inlineBlock(context.serialiseInline(childrenOf(node)));
 
-/** `## Heading`, clamped into the 1..6 range CommonMark defines. */
+/** `## Heading` on one line, clamped into the 1..6 range CommonMark defines. */
 const headingMarkdown: BlockSerialiser = (node, context) => {
   const declared = Predicate.isNumber(node.attrs?.level) ? node.attrs.level : 1;
   const level = Math.min(Math.max(declared, 1), 6);
-  return `${'#'.repeat(level)} ${context.serialiseInline(childrenOf(node))}`;
+  return `${'#'.repeat(level)} ${singleLine(context.serialiseInline(childrenOf(node)))}`.trimEnd();
 };
 
 /** `> quoted`, with a bare `>` on the blank lines between inner blocks. */
@@ -119,9 +126,11 @@ const codeBlockMarkdown: BlockSerialiser = (node) => {
   const language = declared.replace(/[\n\r`]/g, '');
   const code = childrenOf(node)
     .map((child) => child.text ?? '')
-    .join('');
-  const longestRun = Math.max(0, ...[...code.matchAll(/`+/g)].map((match) => match[0].length));
-  const fence = '`'.repeat(Math.max(3, longestRun + 1));
+    .join('')
+    // A bare carriage return ends a line too, and one without the enclosing
+    // block's indentation or `>` would end the code early.
+    .replace(/\r\n?/g, '\n');
+  const fence = '`'.repeat(Math.max(3, longestBacktickRun(code) + 1));
   return `${fence}${language}\n${code}\n${fence}`;
 };
 
@@ -134,18 +143,23 @@ const horizontalRuleMarkdown: BlockSerialiser = () => '---';
  */
 const imageMarkdown: BlockSerialiser = (node) => {
   const src = node.attrs?.src;
-  return isSafeHref(src) ? `![](${src.trim()})` : '';
+  return isSafeHref(src) ? `![](${linkDestination(src)})` : '';
 };
 
 /**
  * A GitHub-flavoured pipe table, best-effort: the first row becomes the
  * header, every row is padded out to the widest row's column count, and a
  * cell's own block structure is flattened onto one line with its pipes
- * escaped.
+ * escaped. A row is split before its cells are read, so a pipe needs exactly
+ * one backslash even inside a code span.
  */
 const tableMarkdown: BlockSerialiser = (node, context) => {
   const cellText = (cell: NodeJSON): string =>
-    context.serialiseBlocks(childrenOf(cell)).trim().replace(/\n+/g, ' ').replace(/\|/g, '\\|');
+    singleLine(context.serialiseBlocks(childrenOf(cell))).replace(
+      /(\\*)\|/g,
+      (_match, backslashes: string) =>
+        backslashes.length % 2 === 1 ? `${backslashes}|` : `${backslashes}\\|`,
+    );
   return Array.match(
     childrenOf(node).filter((row) => row.type === 'tableRow'),
     {

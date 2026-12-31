@@ -5,12 +5,10 @@
  * `href`s are also checked with `isSafeHref` unless a list opts out.
  */
 
-import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as HashSet from 'effect/HashSet';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
-import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import type * as SchemaAST from 'effect/SchemaAST';
 import { isSafeHref } from './url-safety.ts';
@@ -148,55 +146,59 @@ const hrefViolationOf = (allowList: AllowList): DocumentViolation =>
 // The walk
 // ---------------------------------------------------------------------------
 
-/** A mark's string `attrs.href`, or `None` when it carries none. */
-const hrefOf = (mark: WalkEntry): Option.Option<string> => {
-  if (!isJsonObject(mark)) return Option.none();
-  const attrs = mark['attrs'];
-  if (attrs === undefined || !isJsonObject(attrs)) return Option.none();
-  return Option.liftPredicate(attrs['href'], Predicate.isString);
+/** A mark's string `attrs.href`, or `''`, which is no safe URL. */
+const hrefOf = (mark: WalkEntry): string => {
+  const attrs = isJsonObject(mark) ? mark['attrs'] : undefined;
+  if (attrs === undefined || !isJsonObject(attrs)) return '';
+  return Predicate.isString(attrs['href']) ? attrs['href'] : '';
 };
 
-const markViolation =
-  (allowList: AllowList) =>
-  (mark: WalkEntry): Result.Result<DocumentViolation, void> => {
-    const type = typeNameOf(mark);
-    if (!HashSet.has(allowList.marks, type)) {
-      return Result.succeed(markViolationOf(allowList, type));
-    }
-    if (
-      allowList.checkLinkHref &&
-      type === 'link' &&
-      !Option.exists(hrefOf(mark), (href) => isSafeHref(href))
-    ) {
-      return Result.succeed(hrefViolationOf(allowList));
-    }
-    return Result.failVoid;
-  };
+/** An allow-list's vocabulary as native sets, which the walk looks up per node and per mark. */
+interface Vocabulary {
+  readonly nodes: ReadonlySet<string>;
+  readonly marks: ReadonlySet<string>;
+}
 
-const firstMarkViolation = (
+const vocabularies = /* @__PURE__ */ new WeakMap<AllowList, Vocabulary>();
+
+const vocabularyOf = (allowList: AllowList): Vocabulary => {
+  const known = vocabularies.get(allowList);
+  if (known !== undefined) return known;
+  const vocabulary = { nodes: new Set(allowList.nodes), marks: new Set(allowList.marks) };
+  vocabularies.set(allowList, vocabulary);
+  return vocabulary;
+};
+
+const markViolation = (
   allowList: AllowList,
-  node: WalkEntry,
-): Option.Option<DocumentViolation> => {
-  return Array.head(Array.filterMap(entriesOf(node, 'marks'), markViolation(allowList)));
+  { marks }: Vocabulary,
+  mark: WalkEntry,
+): DocumentViolation | undefined => {
+  const type = typeNameOf(mark);
+  if (!marks.has(type)) return markViolationOf(allowList, type);
+  return allowList.checkLinkHref && type === 'link' && !isSafeHref(hrefOf(mark))
+    ? hrefViolationOf(allowList)
+    : undefined;
 };
 
+/** A plain loop, because it runs over every node of a document on every write. */
 const firstViolation = (
   allowList: AllowList,
+  vocabulary: Vocabulary,
   nodes: ReadonlyArray<WalkEntry>,
-): Option.Option<DocumentViolation> => Array.head(Array.filterMap(nodes, nodeViolation(allowList)));
-
-const nodeViolation =
-  (allowList: AllowList) =>
-  (node: WalkEntry): Result.Result<DocumentViolation, void> => {
+): DocumentViolation | undefined => {
+  for (const node of nodes) {
     const type = typeNameOf(node);
-    if (!HashSet.has(allowList.nodes, type)) {
-      return Result.succeed(nodeViolationOf(allowList, type));
+    if (!vocabulary.nodes.has(type)) return nodeViolationOf(allowList, type);
+    for (const mark of entriesOf(node, 'marks')) {
+      const violation = markViolation(allowList, vocabulary, mark);
+      if (violation !== undefined) return violation;
     }
-    const marks = firstMarkViolation(allowList, node);
-    if (Option.isSome(marks)) return Result.succeed(marks.value);
-    const nested = firstViolation(allowList, entriesOf(node, 'content'));
-    return Option.isNone(nested) ? Result.failVoid : Result.succeed(nested.value);
-  };
+    const nested = firstViolation(allowList, vocabulary, entriesOf(node, 'content'));
+    if (nested !== undefined) return nested;
+  }
+  return undefined;
+};
 
 /**
  * The first node or mark type outside `allowList`'s vocabulary — or the
@@ -210,7 +212,8 @@ const nodeViolation =
 export const allowListViolation = (
   allowList: AllowList,
   doc: WithContent,
-): Option.Option<DocumentViolation> => firstViolation(allowList, doc.content);
+): Option.Option<DocumentViolation> =>
+  Option.fromUndefinedOr(firstViolation(allowList, vocabularyOf(allowList), doc.content));
 
 /**
  * The Effect-shaped write seam: succeeds with the document it was given, or

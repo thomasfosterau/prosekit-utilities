@@ -17,13 +17,29 @@
  */
 
 import * as Array from 'effect/Array';
+import * as Equal from 'effect/Equal';
 import * as Option from 'effect/Option';
 import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as String from 'effect/String';
 import type { DocumentJSON, MarkJSON, NodeJSON } from '../json.ts';
-import { escapeMarkdown } from './escape.ts';
-import { childrenOf, stockBlocks, stockInlines, stockMarks } from './stock.ts';
+import { codeSpan, escapeMarkdown } from './escape.ts';
+import {
+  type Leaf,
+  type MarkRendering,
+  type PendingMark,
+  renderLeaves,
+  singleLine,
+} from './inline.ts';
+import {
+  type StockMark,
+  childrenOf,
+  inlineBlock,
+  stockBlocks,
+  stockInlines,
+  stockMarks,
+} from './stock.ts';
 
 // ---------------------------------------------------------------------------
 // The plug-in shapes
@@ -65,47 +81,82 @@ export interface MarkdownSerialiser {
 // ---------------------------------------------------------------------------
 
 /**
- * Emphasis marks in the order they wrap, innermost first.
+ * Which mark goes outside when two cover exactly the same text, outermost
+ * first; an application's own marks go between the link and these.
  *
  * Fixed rather than document order, because a text run's `marks` array is in
  * whatever order the editor happened to add them and `***~~x~~***` must come
- * out the same way every time. A mark outside this list (an application's
- * own) wraps after these and before the link.
+ * out the same way every time.
  */
-const EMPHASIS_ORDER: ReadonlyArray<string> = ['strike', 'italic', 'bold'];
+const EMPHASIS_ORDER: ReadonlyArray<string> = ['bold', 'italic', 'strike'];
 
-/** One nesting level of list indentation. */
-const LIST_INDENT = '  ';
+/** A mark's place in the tie-break: link, application marks, then emphasis. */
+const markRank = (mark: MarkJSON): number =>
+  mark.type === 'link' ? 0 : EMPHASIS_ORDER.indexOf(mark.type) + 2;
+
+const codeMarkOf = (node: NodeJSON): MarkJSON | undefined =>
+  node.marks?.find((mark) => mark.type === 'code');
+
+/** The largest number CommonMark reads as a list marker: nine digits. */
+const LAST_ORDINAL = 999_999_999;
+
+/** The hard break the stock serialiser writes. */
+const HARD_BREAK = stockInlines.hardBreak;
 
 /**
  * The serialiser registered for a type name: the application's own entry if
  * it has one, the stock entry otherwise — the application's map merged over
- * the stock one.
+ * the stock one. An own-property lookup, because the name comes from the
+ * document and may be `constructor`.
  */
 const serialiserLookup =
   <A>(stock: Readonly<Record<string, A>>, overrides: Readonly<Record<string, A>>) =>
   (type: string): Option.Option<A> =>
-    Option.fromNullishOr(overrides[type] ?? stock[type]);
+    Option.orElse(Record.get(overrides, type), () => Record.get(stock, type));
 
-/** Marker for one list item, given the list node and its position. */
-const listMarker = (item: NodeJSON, index: number): string => {
-  const attrs = item.attrs;
-  // No attrs at all renders as a bullet, exactly as an absent/unknown `kind` does.
-  if (attrs === undefined) return '- ';
-  if (attrs.kind === 'ordered') {
-    const start = Predicate.isNumber(attrs.order) ? attrs.order : 1;
-    return `${start + index}. `;
-  }
-  if (attrs.kind === 'task') {
-    return attrs.checked === true ? '- [x] ' : '- [ ] ';
-  }
-  // bullet / toggle (Markdown has no toggle — render as a bullet).
-  return '- ';
+/** The stock marks, open to any mark name a document may carry. */
+const STOCK_MARKS: Readonly<Record<string, StockMark>> = stockMarks;
+
+const isOrdered = (item: NodeJSON): boolean => item.attrs?.kind === 'ordered';
+
+/** An ordered item's marker, from its own `order` and its place in the list. */
+const orderedMarker = (item: NodeJSON, index: number): string => {
+  const order = item.attrs?.order;
+  const start = Predicate.isNumber(order) && Number.isInteger(order) && order >= 0 ? order : 1;
+  return `${Math.min(start + index, LAST_ORDINAL)}.`;
 };
 
-/** The first of `marks` whose type is `type`. */
-const markOfType = (marks: ReadonlyArray<MarkJSON>, type: string): Option.Option<MarkJSON> =>
-  Array.findFirst(marks, (mark) => mark.type === type);
+/** A task item's checkbox. Bullet and toggle items have none (Markdown has no toggle). */
+const checkboxOf = (item: NodeJSON): string => {
+  if (item.attrs?.kind !== 'task') return '';
+  return item.attrs.checked === true ? '[x]' : '[ ]';
+};
+
+/**
+ * Whether two siblings belong to one Markdown list. Bullet, task and toggle
+ * items all share the `-` marker; an ordered item starts a list of its own.
+ */
+const sameList = (left: NodeJSON, right: NodeJSON): boolean =>
+  left.type === 'list' && right.type === 'list' && isOrdered(left) === isOrdered(right);
+
+const sameMarks = (left: ReadonlyArray<PendingMark>, right: ReadonlyArray<PendingMark>): boolean =>
+  left.length === right.length &&
+  left.every(({ mark }, index) => Equal.equals(mark, right[index]?.mark));
+
+/**
+ * A list that may follow a paragraph without a blank line between them: one
+ * that starts at 1, with something other than more markers on its first line.
+ */
+const INTERRUPTS_A_PARAGRAPH = /^(?:-|1\.) (?=\S)(?!(?:(?:-|\d+\.) ?)+(?:\n|$))/;
+
+/** A first line of dashes, which joins the `- ` marker before it into a rule. */
+const ONLY_DASHES = /^-[- ]*(?:\n|$)/;
+
+/** A bullet item's body beside its marker, or on the next line where the two would read as one. */
+const besideBullet = (body: string, indent: string): string => {
+  const distinct = body.replace(/^---(?=\n|$)/, '***');
+  return ONLY_DASHES.test(distinct) ? `\n${indent}${distinct}` : ` ${distinct}`;
+};
 
 // ---------------------------------------------------------------------------
 // The engine
@@ -140,100 +191,100 @@ export function createMarkdownSerialiser(options?: {
 }): MarkdownSerialiser {
   const blocks = serialiserLookup(stockBlocks, options?.blocks ?? {});
   const inlines = serialiserLookup(stockInlines, options?.inlines ?? {});
-  const marks = serialiserLookup(stockMarks, options?.marks ?? {});
+  const markOverrides = options?.marks ?? {};
+  const codeOverride = Record.get(markOverrides, 'code');
 
-  /** Wraps `text` in `mark`'s syntax when a serialiser exists for it. */
-  const applyMark = (text: string, mark: MarkJSON): string =>
-    Option.match(marks(mark.type), {
-      onNone: () => text,
-      onSome: (serialiser) => serialiser(text, mark),
-    });
+  /** How a mark is written, or `None` when Markdown has no form for it. */
+  const markRendering = (mark: MarkJSON): Option.Option<MarkRendering> => {
+    const override = Record.get(markOverrides, mark.type);
+    return Option.isSome(override)
+      ? Option.some({ kind: 'wrap', wrap: (text) => override.value(text, mark) })
+      : Option.flatMap(Record.get(STOCK_MARKS, mark.type), (render) => render(mark));
+  };
 
   /**
-   * Applies a text node's marks to its text.
-   *
-   * `code` is verbatim: its content is never escaped and the other emphasis
-   * marks do not wrap a code span, because they have no meaning inside one.
-   * A `link` always wraps outermost, so the styled text becomes the label.
-   * A mark with no serialiser (underline, highlight, sub- and superscript
-   * have no Markdown form) passes through as plain styled-or-unstyled text.
+   * The marks to render around a leaf. A code span's content is verbatim, so
+   * only a link goes around one.
    */
-  const applyMarks = (text: string, nodeMarks: ReadonlyArray<MarkJSON>): string =>
-    Array.match(nodeMarks, {
-      onEmpty: () => escapeMarkdown(text),
-      onNonEmpty: (present) => {
-        const verbatim = Option.zipWith(
-          markOfType(present, 'code'),
-          marks('code'),
-          (codeMark, serialiser) => serialiser(text, codeMark),
-        );
-        const styled = Option.getOrElse(verbatim, () =>
-          Array.reduce(
-            present,
-            Array.reduce(EMPHASIS_ORDER, escapeMarkdown(text), (out, type) =>
-              Option.match(markOfType(present, type), {
-                onNone: () => out,
-                onSome: (mark) => applyMark(out, mark),
-              }),
-            ),
-            (out, mark) =>
-              mark.type === 'code' || mark.type === 'link' || EMPHASIS_ORDER.includes(mark.type)
-                ? out
-                : applyMark(out, mark),
-          ),
-        );
-        return Option.getOrElse(
-          Option.zipWith(markOfType(present, 'link'), marks('link'), (link, serialiser) =>
-            serialiser(styled, link),
-          ),
-          () => styled,
-        );
-      },
+  const pendingMarks = (node: NodeJSON, isCode: boolean): ReadonlyArray<PendingMark> => {
+    const pending: Array<PendingMark> = [];
+    for (const mark of node.marks ?? []) {
+      if (isCode && mark.type !== 'link') continue;
+      const rendering = markRendering(mark);
+      if (Option.isSome(rendering))
+        pending.push({ mark, rank: markRank(mark), rendering: rendering.value });
+    }
+    return pending;
+  };
+
+  /** A code run: an application's `code` serialiser, or a code span. */
+  const codeText = (text: string, mark: MarkJSON): string =>
+    Option.isSome(codeOverride) ? codeOverride.value(text, mark) : codeSpan(text);
+
+  /** Neighbouring code runs under one link, which as two spans would join fences. */
+  const isOneCodeSpan = (left: NodeJSON, right: NodeJSON): boolean =>
+    left.type === 'text' &&
+    right.type === 'text' &&
+    codeMarkOf(left) !== undefined &&
+    codeMarkOf(right) !== undefined &&
+    sameMarks(pendingMarks(left, true), pendingMarks(right, true));
+
+  /**
+   * An inline atom, through its serialiser. One with no serialiser contributes
+   * nothing: it is inside a paragraph whose surrounding text must not gain a
+   * stray placeholder.
+   */
+  const atomLeaf = (node: NodeJSON): Leaf => {
+    const serialiser = inlines(node.type);
+    return {
+      kind: Option.contains(serialiser, HARD_BREAK) ? 'break' : 'text',
+      text: Option.isSome(serialiser) ? serialiser.value(node, context) : '',
+      marks: pendingMarks(node, false),
+    };
+  };
+
+  const leafOf = (group: Array.NonEmptyReadonlyArray<NodeJSON>): Leaf => {
+    const [node] = group;
+    if (node.type !== 'text' || !Predicate.isString(node.text)) return atomLeaf(node);
+    const code = codeMarkOf(node);
+    return code === undefined
+      ? { kind: 'text', text: escapeMarkdown(node.text), marks: pendingMarks(node, false) }
+      : {
+          kind: 'text',
+          text: codeText(group.map((run) => run.text ?? '').join(''), code),
+          marks: pendingMarks(node, true),
+        };
+  };
+
+  /** One leaf per text node, code span or inline atom. */
+  const leavesOf = (nodes: ReadonlyArray<NodeJSON>): ReadonlyArray<Leaf> =>
+    Array.match(nodes, {
+      onEmpty: () => [],
+      onNonEmpty: (present) => Array.groupWith(present, isOneCodeSpan).map(leafOf),
     });
 
   /** Serialise a run of inline nodes to a single line-ish string. */
-  const serialiseInline = (nodes: ReadonlyArray<NodeJSON>): string =>
-    Array.map(nodes, (node) =>
-      node.type === 'text' && Predicate.isString(node.text)
-        ? applyMarks(node.text, node.marks ?? [])
-        : // An inline node with no serialiser contributes nothing: it is inside
-          // a paragraph whose surrounding text must not gain a stray placeholder.
-          Option.match(inlines(node.type), {
-            onNone: () => '',
-            onSome: (serialiser) => serialiser(node, context),
-          }),
-    ).join('');
+  const serialiseInline = (nodes: ReadonlyArray<NodeJSON>): string => renderLeaves(leavesOf(nodes));
 
   /**
-   * Serialise a run of sibling `list` nodes. In the prosemirror-flat-list
-   * model each `list` node is one item and consecutive siblings form the
-   * list; a nested list is a `list` child inside an item's content, so it
-   * recurses with deeper indentation.
+   * One list item: its marker, then its content in document order, indented to
+   * the column the content starts in so that every block stays in the item.
    */
-  const serialiseListRun = (items: ReadonlyArray<NodeJSON>, indent: string): string =>
-    Array.flatMap(items, (item, index) => {
-      const marker = listMarker(item, index);
-      const itemBlocks = childrenOf(item);
-      // The first children are the item's own content (typically a
-      // paragraph); any further `list` children are the nested sub-list.
-      const ownBlocks = itemBlocks.filter((child) => child.type !== 'list');
-      const nested = itemBlocks.filter((child) => child.type === 'list');
-      const body = serialiseBlocks(ownBlocks).trim();
-      const continuation = indent + ' '.repeat(marker.length);
-      const bodyLines = body.split('\n');
-      const line =
-        indent +
-        marker +
-        (bodyLines[0] ?? '') +
-        bodyLines
-          .slice(1)
-          .map((next) => '\n' + (String.isNonEmpty(next) ? continuation + next : ''))
-          .join('');
-      return Array.match(nested, {
-        onEmpty: () => [line],
-        onNonEmpty: (sublist) => [line, serialiseListRun(sublist, indent + LIST_INDENT)],
-      });
-    }).join('\n');
+  const serialiseListItem = (item: NodeJSON, index: number): string => {
+    const marker = isOrdered(item) ? orderedMarker(item, index) : '-';
+    const checkbox = checkboxOf(item);
+    const children = childrenOf(item);
+    const body = serialiseBlocks(children);
+    const indent = ' '.repeat(marker.length + 1);
+    const indented = body.replace(/\n(?=[^\n])/g, `\n${indent}`);
+    const lead = String.isEmpty(checkbox) ? marker : `${marker} ${checkbox}`;
+    if (String.isEmpty(body)) return lead;
+    if (isOrdered(item)) return `${lead} ${indented}`;
+    if (String.isEmpty(checkbox)) return `${lead}${besideBullet(indented, indent)}`;
+    // A checkbox belongs to a paragraph's text, so any other block follows it.
+    const first = children.find((child) => String.isNonEmpty(serialiseBlocks([child])));
+    return `${lead}${first?.type === 'paragraph' ? ' ' : `\n\n${indent}`}${indented}`;
+  };
 
   /** Serialise a single block node (no trailing blank line). */
   const serialiseBlock = (node: NodeJSON): string =>
@@ -241,26 +292,42 @@ export function createMarkdownSerialiser(options?: {
       onSome: (serialiser) => serialiser(node, context),
       // Unknown / unhandled node: fall back to its inline text so nothing is
       // silently lost.
-      onNone: () => serialiseInline(childrenOf(node)),
+      onNone: () => inlineBlock(serialiseInline(childrenOf(node))),
     });
 
   /**
-   * Serialise an array of block nodes, grouping consecutive `list` siblings
-   * into one list and separating blocks with blank lines. Every other block
-   * is a group of its own, and one that renders to nothing is dropped.
+   * Serialise an array of block nodes, grouping consecutive siblings of one
+   * list and separating blocks with blank lines, except that a list directly
+   * under a paragraph stays tight. Every other block is a group of its own,
+   * and one that renders to nothing is dropped.
+   *
+   * In the prosemirror-flat-list model each `list` node is one item and
+   * consecutive siblings form the list; a nested list is a `list` child inside
+   * an item's content.
    */
   const serialiseBlocks = (nodes: ReadonlyArray<NodeJSON>): string =>
     Array.match(nodes, {
       onEmpty: () => '',
-      onNonEmpty: (present) =>
-        Array.filterMap(
-          Array.groupWith(present, (left, right) => left.type === 'list' && right.type === 'list'),
-          (group) => {
-            if (group[0].type === 'list') return Result.succeed(serialiseListRun(group, ''));
-            const rendered = serialiseBlock(group[0]);
-            return String.isNonEmpty(rendered) ? Result.succeed(rendered) : Result.failVoid;
-          },
-        ).join('\n\n'),
+      onNonEmpty: (present) => {
+        const rendered = Array.filterMap(Array.groupWith(present, sameList), (group) => {
+          const { type } = group[0];
+          const text =
+            type === 'list'
+              ? Array.map(group, serialiseListItem).join('\n')
+              : serialiseBlock(group[0]);
+          return String.isNonEmpty(text) ? Result.succeed({ type, text }) : Result.failVoid;
+        });
+        return rendered
+          .map(({ type, text }, index) => {
+            if (index === 0) return text;
+            const tight =
+              type === 'list' &&
+              rendered[index - 1]?.type === 'paragraph' &&
+              INTERRUPTS_A_PARAGRAPH.test(text);
+            return `${tight ? '\n' : '\n\n'}${text}`;
+          })
+          .join('');
+      },
     });
 
   const context: MarkdownContext = {
@@ -271,6 +338,6 @@ export function createMarkdownSerialiser(options?: {
 
   return {
     document: (doc) => serialiseBlocks(childrenOf(doc)).trim(),
-    inline: (doc) => serialiseInline(childrenOf(doc)).trim(),
+    inline: (doc) => singleLine(serialiseInline(childrenOf(doc))),
   };
 }

@@ -59,6 +59,8 @@
     "effect": "catalog:",
     "happy-dom": "catalog:",
     "linkedom": "catalog:",
+    "micromark": "catalog:",
+    "micromark-extension-gfm": "catalog:",
     "prosekit": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

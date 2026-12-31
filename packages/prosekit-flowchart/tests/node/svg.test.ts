@@ -28,6 +28,20 @@ describe('generateFlowchartSvg', () => {
     expect(svg).toContain('translate(0,0)');
   });
 
+  it('leaves out a node whose coordinates are not numbers, and its edges', () => {
+    const data: FlowchartData = {
+      nodes: [
+        { id: 'a', position: { x: Number.NaN, y: 0 }, data: { label: 'A' } },
+        { id: 'b', position: { x: 0, y: 0 }, data: { label: 'B' } },
+      ],
+      edges: [{ id: 'e', source: 'a', target: 'b' }],
+    };
+    const svg = generateFlowchartSvg(data);
+    expect(svg).not.toContain('NaN');
+    expect(svg.match(/<rect/g)).toHaveLength(1);
+    expect(svg).not.toContain('marker-end');
+  });
+
   it("falls back to 'Untitled' for a blank label", () => {
     const data: FlowchartData = {
       nodes: [{ id: 'a', position: { x: 0, y: 0 }, data: { label: '' } }],

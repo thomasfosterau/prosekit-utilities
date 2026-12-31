@@ -136,7 +136,7 @@ Document envelopes, allow-lists, safe URLs, plain-text and reference extraction,
 | `allowListViolation` | Depth-first, document order, first offender. The envelope's own `type` is not checked — only its `content`. |
 | `checkAllowList` | The Effect-shaped write seam. Curried so an app names the check once and applies it per write. |
 | `allowListFilter` | The same walk as a `Schema.check`-compatible filter. What `DocumentEnvelope.narrow` uses; exported so it composes onto any schema carrying `content`. |
-| `isSafeHref` | Default schemes `http`, `https`, `mailto`; root-relative paths and fragment links always allowed. Parses with `URL` rather than a string prefix, so obfuscated schemes (`JaVaScRiPt:`, leading whitespace) are rejected. |
+| `isSafeHref` | Default schemes `http`, `https`, `mailto`; root-relative paths and fragment links always allowed. Parses with `URL` rather than a string prefix, so obfuscated schemes (`JaVaScRiPt:`, leading whitespace) are rejected, as is a path that leaves the site once a browser drops its tabs and line endings (`/\t/evil.example`). |
 | `DEFAULT_SAFE_SCHEMES` | `['http', 'https', 'mailto']`. |
 | `extractDocumentText` | Default separator `' '`. Tolerant of a missing `content` and of non-object entries — a malformed row degrades to empty text rather than throwing. For a column that may be absent, `Option.fromNullishOr(row.body).pipe(Option.map(extractDocumentText))`. |
 | `inlineDocumentText` | The `''` join, so a title never gains a space its author did not type. |
@@ -155,7 +155,7 @@ Document envelopes, allow-lists, safe URLs, plain-text and reference extraction,
 | `mentionMarkdown` | A mention as its escaped `@label`; the id has no Markdown form. |
 | `figureMarkdown` | The image line followed by the caption as an italic paragraph. |
 | `sidenoteMarkdown` | The Pandoc inline footnote form, `^[…]`. A nested sidenote is flattened to its body first. |
-| `escapeMarkdown` | Backslash-escapes the CommonMark inline metacharacters. Exported for an app's own serialisers. |
+| `escapeMarkdown` | Backslash-escapes the CommonMark inline metacharacters and the `://` of a bare URL, and turns a line ending into a space. Exported for an app's own serialisers. |
 
 ### Declaring and narrowing an envelope
 
