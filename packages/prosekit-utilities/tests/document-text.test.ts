@@ -160,6 +160,21 @@ describe('inlineDocumentText', () => {
     expect(inlineDocumentText(malformed({ type: 'inlineDocument' }))).toBe('');
   });
 
+  it.each([
+    ['a null child', [null]],
+    ['a number child', [1]],
+    ['a string child', ['stray']],
+    ['a null under a blank text node', [{ type: 'text', text: '', content: [null] }]],
+    ['a string for nested content', [{ type: 'text', text: '', content: 'x' }]],
+    ['a non-string text', [{ type: 'text', text: 7 }]],
+  ])('reads %s as no text, keeping its siblings', (_label, content) => {
+    const doc = malformed({
+      type: 'inlineDocument',
+      content: [...content, { type: 'text', text: 'kept' }],
+    });
+    expect(inlineDocumentText(doc)).toBe('kept');
+  });
+
   it('differs from extractDocumentText exactly in the join', () => {
     const doc: DocumentJSON = {
       type: 'inlineDocument',

@@ -25,9 +25,18 @@
     addLabel?: string | undefined;
     /** Passed straight through, so a test can override the canvas's copy. */
     newNodeLabel?: string | undefined;
+    /** Passed straight through. */
+    untitledLabel?: string | undefined;
   }
 
-  let { data, interactive = false, resetPayload, addLabel, newNodeLabel }: Props = $props();
+  let {
+    data,
+    interactive = false,
+    resetPayload,
+    addLabel,
+    newNodeLabel,
+    untitledLabel,
+  }: Props = $props();
 
   let chart: Flowchart | undefined = $state();
   let snapshot = $state('');
@@ -38,6 +47,7 @@
   {data}
   {interactive}
   {newNodeLabel}
+  {untitledLabel}
   style="height: 320px"
   data-testid="canvas"
 />

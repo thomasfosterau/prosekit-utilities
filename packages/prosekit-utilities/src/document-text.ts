@@ -63,16 +63,11 @@ function textParts(nodes: ReadonlyArray<unknown>): string[] {
  * with a space that is already in the first run, or into `Rosacanina` with
  * one missing — the `''` join keeps whatever whitespace the author wrote.
  * Recurses into any node that carries `content`, so a wrapping inline node
- * (a sidenote, a mention) still contributes its text.
+ * (a sidenote, a mention) still contributes its text. Tolerant of malformed
+ * JSON in the same way as {@link extractDocumentText}, so it is safe on a
+ * document that has not been through a strict decode.
  */
 export function inlineDocumentText(doc: NodeJSON | DocumentJSON): string {
-  return inlineTextParts(doc).join('');
-}
-
-/** The `text` leaves of a document subtree, in document order. */
-function inlineTextParts(node: NodeJSON | DocumentJSON): string[] {
   // `?.`: an untyped caller's missing document still yields no text.
-  return Array.flatMap(node?.content ?? [], (child) =>
-    child.text ? [child.text] : 'content' in child ? inlineTextParts(child) : [],
-  );
+  return textParts(doc?.content ?? []).join('');
 }

@@ -155,12 +155,9 @@ describe('defineInlineDocumentExtension', () => {
 
 describe('defineInlineDoc', () => {
   it('is a top node accepting inline content only', () => {
-    const schema = createEditor({
-      extension: defineInlineDocumentExtension(),
-    }).schema;
+    const schema = createEditor({ extension: union(defineInlineDoc(), defineText()) }).schema;
     expect(schema.topNodeType.name).toBe('doc');
     expect(schema.topNodeType.spec.content).toBe('inline*');
-    expect(defineInlineDoc()).toBeTruthy();
   });
 });
 
@@ -240,9 +237,17 @@ describe('defineFigure', () => {
   });
 
   it('defineFigure() composes the two halves; each half is separately available', () => {
-    expect(defineFigure()).toBeTruthy();
-    expect(defineFigureNode()).toBeTruthy();
-    expect(defineFigcaption()).toBeTruthy();
+    const composed = fullSchema();
+    const halves = createEditor({
+      extension: defineBlockDocumentExtension(defineFigureNode(), defineFigcaption()),
+    }).schema;
+    Array.forEach(['figure', 'figcaption'], (name) => {
+      const { content, group } = nodeOf(halves, name).spec;
+      expect({ content, group }, name).toEqual({
+        content: nodeOf(composed, name).spec.content,
+        group: nodeOf(composed, name).spec.group,
+      });
+    });
   });
 });
 
@@ -326,7 +331,7 @@ describe('defineHighlight / defineSubscript / defineSuperscript', () => {
 describe('defineStandardMarks', () => {
   it('is exactly the nine — six stock plus highlight, subscript, superscript', () => {
     const schema = createEditor({
-      extension: defineInlineDocumentExtension(),
+      extension: union(defineInlineDoc(), defineText(), defineStandardMarks()),
     }).schema;
     expect(sortedKeys(schema.marks)).toEqual(
       Array.sort(
@@ -344,7 +349,6 @@ describe('defineStandardMarks', () => {
         Order.String,
       ),
     );
-    expect(defineStandardMarks()).toBeTruthy();
   });
 });
 

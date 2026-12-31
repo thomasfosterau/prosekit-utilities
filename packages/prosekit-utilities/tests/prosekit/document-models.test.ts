@@ -428,10 +428,15 @@ describe('document schemas: JSON canonical codec (toCodecJson)', () => {
 });
 
 describe('document schemas: JSON Schema generation (generative-contract use case)', () => {
-  it('produces a JSON Schema document for the block schema without throwing', () => {
-    // Smoke test for the generative-contract claim: recursive `Schema.suspend`
-    // graphs need `$ref` / `$defs` support from `toJsonSchemaDocument`. Not a
-    // full snapshot — the structure is exercised by decode above.
-    expect(Schema.toJsonSchemaDocument(block.Document)).toBeTruthy();
+  it('describes the envelope, with the recursive grammar as definitions', () => {
+    // Not a snapshot: the nested nodes are written out in full, megabytes of it.
+    const { schema, definitions } = Schema.toJsonSchemaDocument(block.Document);
+    expect(schema).toMatchObject({
+      type: 'object',
+      properties: { type: { enum: ['blockDocument'] }, content: { type: 'array' } },
+      required: ['type', 'content'],
+    });
+    // The `Schema.suspend` nodes become shared definitions.
+    expect(definitions).not.toEqual({});
   });
 });
