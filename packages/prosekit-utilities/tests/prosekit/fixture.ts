@@ -16,7 +16,7 @@
  */
 
 import { assert } from 'vite-plus/test';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import { defineDocumentEnvelope, type DocumentEnvelope } from '../../src/document-envelope.ts';
 import { createRegistryCache, type RegistryCache } from '../../src/derive/index.ts';
 import {
@@ -97,6 +97,6 @@ export const createSharedCacheFixture = (): DocumentFixture => {
  * case by name instead of surfacing later as a `TypeError`.
  */
 export const present = <A>(value: A, what: string): NonNullable<A> => {
-  assert(P.isNotNullish(value), `${what} is present`);
+  assert(Predicate.isNotNullish(value), `${what} is present`);
   return value;
 };

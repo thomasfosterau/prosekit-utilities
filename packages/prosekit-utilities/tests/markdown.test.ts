@@ -2,7 +2,7 @@
  * Tests for the document to Markdown serialiser.
  */
 
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import { describe, expect, it } from 'vite-plus/test';
 import type { DocumentJSON, MarkJSON, NodeJSON } from '../src/json.ts';
 import { malformed } from './malformed.ts';
@@ -661,7 +661,7 @@ describe('createMarkdownSerialiser', () => {
       inlines: {
         token: (node, context) => {
           const value = node.attrs?.value;
-          return context.escape(P.isString(value) ? value : '');
+          return context.escape(Predicate.isString(value) ? value : '');
         },
       },
     });

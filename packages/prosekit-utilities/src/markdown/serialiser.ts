@@ -16,11 +16,11 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
-import * as Str from 'effect/String';
+import * as String from 'effect/String';
 import type { DocumentJSON, MarkJSON, NodeJSON } from '../json.ts';
 import { escapeMarkdown } from './escape.ts';
 import { childrenOf, stockBlocks, stockInlines, stockMarks } from './stock.ts';
@@ -93,7 +93,7 @@ const listMarker = (item: NodeJSON, index: number): string => {
   // No attrs at all renders as a bullet, exactly as an absent/unknown `kind` does.
   if (attrs === undefined) return '- ';
   if (attrs.kind === 'ordered') {
-    const start = P.isNumber(attrs.order) ? attrs.order : 1;
+    const start = Predicate.isNumber(attrs.order) ? attrs.order : 1;
     return `${start + index}. `;
   }
   if (attrs.kind === 'task') {
@@ -105,7 +105,7 @@ const listMarker = (item: NodeJSON, index: number): string => {
 
 /** The first of `marks` whose type is `type`. */
 const markOfType = (marks: ReadonlyArray<MarkJSON>, type: string): Option.Option<MarkJSON> =>
-  Arr.findFirst(marks, (mark) => mark.type === type);
+  Array.findFirst(marks, (mark) => mark.type === type);
 
 // ---------------------------------------------------------------------------
 // The engine
@@ -159,7 +159,7 @@ export function createMarkdownSerialiser(options?: {
    * have no Markdown form) passes through as plain styled-or-unstyled text.
    */
   const applyMarks = (text: string, nodeMarks: ReadonlyArray<MarkJSON>): string =>
-    Arr.match(nodeMarks, {
+    Array.match(nodeMarks, {
       onEmpty: () => escapeMarkdown(text),
       onNonEmpty: (present) => {
         const verbatim = Option.zipWith(
@@ -168,9 +168,9 @@ export function createMarkdownSerialiser(options?: {
           (codeMark, serialiser) => serialiser(text, codeMark),
         );
         const styled = Option.getOrElse(verbatim, () =>
-          Arr.reduce(
+          Array.reduce(
             present,
-            Arr.reduce(EMPHASIS_ORDER, escapeMarkdown(text), (out, type) =>
+            Array.reduce(EMPHASIS_ORDER, escapeMarkdown(text), (out, type) =>
               Option.match(markOfType(present, type), {
                 onNone: () => out,
                 onSome: (mark) => applyMark(out, mark),
@@ -193,8 +193,8 @@ export function createMarkdownSerialiser(options?: {
 
   /** Serialise a run of inline nodes to a single line-ish string. */
   const serialiseInline = (nodes: ReadonlyArray<NodeJSON>): string =>
-    Arr.map(nodes, (node) =>
-      node.type === 'text' && P.isString(node.text)
+    Array.map(nodes, (node) =>
+      node.type === 'text' && Predicate.isString(node.text)
         ? applyMarks(node.text, node.marks ?? [])
         : // An inline node with no serialiser contributes nothing: it is inside
           // a paragraph whose surrounding text must not gain a stray placeholder.
@@ -211,7 +211,7 @@ export function createMarkdownSerialiser(options?: {
    * recurses with deeper indentation.
    */
   const serialiseListRun = (items: ReadonlyArray<NodeJSON>, indent: string): string =>
-    Arr.flatMap(items, (item, index) => {
+    Array.flatMap(items, (item, index) => {
       const marker = listMarker(item, index);
       const itemBlocks = childrenOf(item);
       // The first children are the item's own content (typically a
@@ -227,9 +227,9 @@ export function createMarkdownSerialiser(options?: {
         (bodyLines[0] ?? '') +
         bodyLines
           .slice(1)
-          .map((next) => '\n' + (Str.isNonEmpty(next) ? continuation + next : ''))
+          .map((next) => '\n' + (String.isNonEmpty(next) ? continuation + next : ''))
           .join('');
-      return Arr.match(nested, {
+      return Array.match(nested, {
         onEmpty: () => [line],
         onNonEmpty: (sublist) => [line, serialiseListRun(sublist, indent + LIST_INDENT)],
       });
@@ -250,15 +250,15 @@ export function createMarkdownSerialiser(options?: {
    * is a group of its own, and one that renders to nothing is dropped.
    */
   const serialiseBlocks = (nodes: ReadonlyArray<NodeJSON>): string =>
-    Arr.match(nodes, {
+    Array.match(nodes, {
       onEmpty: () => '',
       onNonEmpty: (present) =>
-        Arr.filterMap(
-          Arr.groupWith(present, (left, right) => left.type === 'list' && right.type === 'list'),
+        Array.filterMap(
+          Array.groupWith(present, (left, right) => left.type === 'list' && right.type === 'list'),
           (group) => {
             if (group[0].type === 'list') return Result.succeed(serialiseListRun(group, ''));
             const rendered = serialiseBlock(group[0]);
-            return Str.isNonEmpty(rendered) ? Result.succeed(rendered) : Result.failVoid;
+            return String.isNonEmpty(rendered) ? Result.succeed(rendered) : Result.failVoid;
           },
         ).join('\n\n'),
     });

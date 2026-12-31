@@ -5,11 +5,11 @@
  * `href`s are also checked with `isSafeHref` unless a list opts out.
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as HashSet from 'effect/HashSet';
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import type * as SchemaAST from 'effect/SchemaAST';
@@ -97,10 +97,10 @@ type WalkEntry = Schema.Json;
 
 /** Whether a JSON value is an object (not an array, not `null`). */
 const isJsonObject = (value: Schema.Json): value is Schema.JsonObject =>
-  P.isObject(value) && !Arr.isArray(value);
+  Predicate.isObject(value) && !Array.isArray(value);
 
 /** Whether a JSON value is an array. */
-const isJsonArray = (value: Schema.Json): value is Schema.JsonArray => Arr.isArray(value);
+const isJsonArray = (value: Schema.Json): value is Schema.JsonArray => Array.isArray(value);
 
 /** A node's `marks` or `content`, when it carries an array there. */
 const entriesOf = (node: WalkEntry, key: 'marks' | 'content'): ReadonlyArray<WalkEntry> => {
@@ -118,7 +118,7 @@ const entriesOf = (node: WalkEntry, key: 'marks' | 'content'): ReadonlyArray<Wal
  * JSON, so that case is reachable.
  */
 const typeNameOf = (value: WalkEntry): string =>
-  isJsonObject(value) && P.isString(value['type']) ? value['type'] : '';
+  isJsonObject(value) && Predicate.isString(value['type']) ? value['type'] : '';
 
 const nodeViolationOf = (allowList: AllowList, type: string): DocumentViolation =>
   new DocumentViolation({
@@ -153,7 +153,7 @@ const hrefOf = (mark: WalkEntry): Option.Option<string> => {
   if (!isJsonObject(mark)) return Option.none();
   const attrs = mark['attrs'];
   if (attrs === undefined || !isJsonObject(attrs)) return Option.none();
-  return Option.liftPredicate(attrs['href'], P.isString);
+  return Option.liftPredicate(attrs['href'], Predicate.isString);
 };
 
 const markViolation =
@@ -177,13 +177,13 @@ const firstMarkViolation = (
   allowList: AllowList,
   node: WalkEntry,
 ): Option.Option<DocumentViolation> => {
-  return Arr.head(Arr.filterMap(entriesOf(node, 'marks'), markViolation(allowList)));
+  return Array.head(Array.filterMap(entriesOf(node, 'marks'), markViolation(allowList)));
 };
 
 const firstViolation = (
   allowList: AllowList,
   nodes: ReadonlyArray<WalkEntry>,
-): Option.Option<DocumentViolation> => Arr.head(Arr.filterMap(nodes, nodeViolation(allowList)));
+): Option.Option<DocumentViolation> => Array.head(Array.filterMap(nodes, nodeViolation(allowList)));
 
 const nodeViolation =
   (allowList: AllowList) =>
@@ -228,6 +228,7 @@ export const checkAllowList =
       const violation = allowListViolation(allowList, doc);
       // `DocumentViolation` is a yieldable tagged error; no `Effect.fail` wrapper.
       if (Option.isSome(violation)) return yield* violation.value;
+
       return doc;
     });
 

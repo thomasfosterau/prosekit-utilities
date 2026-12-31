@@ -13,7 +13,7 @@ import type {
   DerivedNodeJSON,
 } from './Options.ts';
 import * as Option from 'effect/Option';
-import * as R from 'effect/Record';
+import * as Record from 'effect/Record';
 import type * as Schema from 'effect/Schema';
 
 /**
@@ -129,9 +129,11 @@ export function deriveDocumentSchemas<Specs extends Record<string, DocumentSchem
   options?: DeriveOptions,
 ): { readonly [K in Extract<keyof Specs, string>]: Schema.Codec<DerivedNodeJSON> } {
   const cache = createRegistryCache();
-  return R.map<Extract<keyof Specs, string>, DocumentSchemaSpec, Schema.Codec<DerivedNodeJSON>>(
-    schemas,
-    ({ schema, topTypeName }) =>
-      documentNode(new Registry(schema, options, cache), schema, Option.fromNullishOr(topTypeName)),
+  return Record.map<
+    Extract<keyof Specs, string>,
+    DocumentSchemaSpec,
+    Schema.Codec<DerivedNodeJSON>
+  >(schemas, ({ schema, topTypeName }) =>
+    documentNode(new Registry(schema, options, cache), schema, Option.fromNullishOr(topTypeName)),
   );
 }

@@ -12,8 +12,8 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
-import * as R from 'effect/Record';
+import * as Array from 'effect/Array';
+import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 import { required, type RequiredAttribute } from '../derive/index.ts';
 
@@ -22,9 +22,9 @@ import { required, type RequiredAttribute } from '../derive/index.ts';
  * name, then the Effect Schema for that attribute's value — optionally
  * wrapped in `required(…)`.
  */
-export type AttributeOverrides = R.ReadonlyRecord<
+export type AttributeOverrides = Record.ReadonlyRecord<
   string,
-  R.ReadonlyRecord<string, Schema.Top | RequiredAttribute>
+  Record.ReadonlyRecord<string, Schema.Top | RequiredAttribute>
 >;
 
 /** The value schema both table cell types' `colwidth` attribute carries. */
@@ -107,7 +107,7 @@ export const mergeAttributeOverrides = (
   ...overrides: ReadonlyArray<AttributeOverrides>
 ): AttributeOverrides => {
   const none: AttributeOverrides = {};
-  return Arr.reduce(overrides, none, (merged, current) =>
-    R.union(merged, current, (left, right) => ({ ...left, ...right })),
+  return Array.reduce(overrides, none, (merged, current) =>
+    Record.union(merged, current, (left, right) => ({ ...left, ...right })),
   );
 };

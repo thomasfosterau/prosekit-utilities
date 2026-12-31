@@ -6,7 +6,7 @@
  * either.
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import type { ContentMatch, NodeType } from '@prosekit/pm/model';
 
 /** How a node's content model constrains the number of children. */
@@ -27,23 +27,23 @@ export type ContentCardinality =
  * order.
  */
 export function allowedContentTypes(nodeType: NodeType): ReadonlyArray<NodeType> {
-  return Arr.dedupeWith(
-    Arr.flatMap(reachableMatches([nodeType.contentMatch], []), (match) =>
-      Arr.map(edgesOf(match), (edge) => edge.type),
+  return Array.dedupeWith(
+    Array.flatMap(reachableMatches([nodeType.contentMatch], []), (match) =>
+      Array.map(edgesOf(match), (edge) => edge.type),
     ),
-    (a, b) => a.name === b.name,
+    (left, right) => left.name === right.name,
   );
 }
 
 /** One automaton state's outgoing edges, read through ProseMirror's indexed `edgeCount` / `edge(i)` pair. */
 const edgesOf = (match: ContentMatch): ReadonlyArray<ReturnType<ContentMatch['edge']>> =>
-  match.edgeCount === 0 ? [] : Arr.makeBy(match.edgeCount, (i) => match.edge(i));
+  match.edgeCount === 0 ? [] : Array.makeBy(match.edgeCount, (index) => match.edge(index));
 
 /**
  * Compares automaton states by identity: a compiled `ContentMatch` is its own
  * key, and hashing one would stamp a cached hash onto ProseMirror's objects.
  */
-const sameMatch = (a: ContentMatch, b: ContentMatch): boolean => a === b;
+const sameMatch = (left: ContentMatch, right: ContentMatch): boolean => left === right;
 
 /**
  * Every state reachable from `frontier`, in breadth-first discovery order: each
@@ -55,14 +55,14 @@ function reachableMatches(
   frontier: ReadonlyArray<ContentMatch>,
   visited: ReadonlyArray<ContentMatch>,
 ): ReadonlyArray<ContentMatch> {
-  const fresh = Arr.dedupeWith(
-    Arr.filter(frontier, (match) => !Arr.containsWith(sameMatch)(visited, match)),
+  const fresh = Array.dedupeWith(
+    Array.filter(frontier, (match) => !Array.containsWith(sameMatch)(visited, match)),
     sameMatch,
   );
-  if (!Arr.isArrayNonEmpty(fresh)) return visited;
+  if (!Array.isArrayNonEmpty(fresh)) return visited;
   return reachableMatches(
-    Arr.flatMap(fresh, (match) => Arr.map(edgesOf(match), (edge) => edge.next)),
-    Arr.appendAll(visited, fresh),
+    Array.flatMap(fresh, (match) => Array.map(edgesOf(match), (edge) => edge.next)),
+    Array.appendAll(visited, fresh),
   );
 }
 

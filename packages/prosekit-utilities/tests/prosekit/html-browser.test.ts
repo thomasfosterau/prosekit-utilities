@@ -14,7 +14,7 @@
 
 import { it } from '@effect/vitest';
 import { describe, expect } from 'vite-plus/test';
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Schema from 'effect/Schema';
 import { createHtmlRenderer, HtmlRenderError, sanitiseDocument } from '../../src/prosekit/html.ts';
@@ -200,9 +200,12 @@ describe('postProcess', () => {
         if (!html.includes('data-mention-id')) return html;
         const container = host.createElement('div');
         container.innerHTML = html;
-        Arr.forEach(Arr.fromIterable(container.querySelectorAll('[data-mention-id]')), (marker) => {
-          marker.textContent = `resolved:${marker.getAttribute('data-mention-id') ?? ''}`;
-        });
+        Array.forEach(
+          Array.fromIterable(container.querySelectorAll('[data-mention-id]')),
+          (marker) => {
+            marker.textContent = `resolved:${marker.getAttribute('data-mention-id') ?? ''}`;
+          },
+        );
         return container.innerHTML;
       },
     });

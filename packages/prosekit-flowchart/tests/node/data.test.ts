@@ -80,9 +80,9 @@ describe('parseFlowchartData', () => {
   });
 
   it('returns a fresh empty payload each time (not a shared reference)', () => {
-    const a = parseFlowchartData('not json');
-    const b = parseFlowchartData('not json');
-    expect(a).toEqual(EMPTY_FLOWCHART);
-    expect(a).not.toBe(b);
+    const firstFlowchartData = parseFlowchartData('not json');
+    const secondFlowchartData = parseFlowchartData('not json');
+    expect(firstFlowchartData).toEqual(EMPTY_FLOWCHART);
+    expect(firstFlowchartData).not.toBe(secondFlowchartData);
   });
 });

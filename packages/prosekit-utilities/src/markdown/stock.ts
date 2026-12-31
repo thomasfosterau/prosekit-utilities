@@ -9,9 +9,9 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
-import * as P from 'effect/Predicate';
-import * as Str from 'effect/String';
+import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
+import * as String from 'effect/String';
 import type { DocumentJSON, MarkJSON, NodeJSON } from '../json.ts';
 import { isSafeHref } from '../url-safety.ts';
 import type { BlockSerialiser, InlineSerialiser, MarkSerialiser } from './serialiser.ts';
@@ -93,7 +93,7 @@ const paragraphMarkdown: BlockSerialiser = (node, context) =>
 
 /** `## Heading`, clamped into the 1..6 range CommonMark defines. */
 const headingMarkdown: BlockSerialiser = (node, context) => {
-  const declared = P.isNumber(node.attrs?.level) ? node.attrs.level : 1;
+  const declared = Predicate.isNumber(node.attrs?.level) ? node.attrs.level : 1;
   const level = Math.min(Math.max(declared, 1), 6);
   return `${'#'.repeat(level)} ${context.serialiseInline(childrenOf(node))}`;
 };
@@ -103,7 +103,7 @@ const blockquoteMarkdown: BlockSerialiser = (node, context) =>
   context
     .serialiseBlocks(childrenOf(node))
     .split('\n')
-    .map((line) => (Str.isNonEmpty(line) ? `> ${line}` : '>'))
+    .map((line) => (String.isNonEmpty(line) ? `> ${line}` : '>'))
     .join('\n');
 
 /**
@@ -115,7 +115,7 @@ const blockquoteMarkdown: BlockSerialiser = (node, context) =>
  * backticks cannot close the block early.
  */
 const codeBlockMarkdown: BlockSerialiser = (node) => {
-  const declared = P.isString(node.attrs?.language) ? node.attrs.language : '';
+  const declared = Predicate.isString(node.attrs?.language) ? node.attrs.language : '';
   const language = declared.replace(/[\n\r`]/g, '');
   const code = childrenOf(node)
     .map((child) => child.text ?? '')
@@ -146,18 +146,18 @@ const imageMarkdown: BlockSerialiser = (node) => {
 const tableMarkdown: BlockSerialiser = (node, context) => {
   const cellText = (cell: NodeJSON): string =>
     context.serialiseBlocks(childrenOf(cell)).trim().replace(/\n+/g, ' ').replace(/\|/g, '\\|');
-  return Arr.match(
+  return Array.match(
     childrenOf(node).filter((row) => row.type === 'tableRow'),
     {
       onEmpty: () => '',
       onNonEmpty: (rows) => {
-        const [header, ...body] = Arr.map(rows, (row) => childrenOf(row).map(cellText));
+        const [header, ...body] = Array.map(rows, (row) => childrenOf(row).map(cellText));
         const columns = Math.max(header.length, ...body.map((row) => row.length), 1);
         const pad = (cells: Array<string>): string =>
-          `| ${Arr.pad(cells, columns, '').join(' | ')} |`;
+          `| ${Array.pad(cells, columns, '').join(' | ')} |`;
         return [
           pad(header),
-          `| ${Arr.replicate('---', columns).join(' | ')} |`,
+          `| ${Array.replicate('---', columns).join(' | ')} |`,
           ...body.map(pad),
         ].join('\n');
       },

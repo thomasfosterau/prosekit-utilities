@@ -5,13 +5,13 @@
  * attribute with a default is optional.
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
-import * as R from 'effect/Record';
+import * as Predicate from 'effect/Predicate';
+import * as Record from 'effect/Record';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
-import * as Str from 'effect/String';
+import * as String from 'effect/String';
 import type { AttributeSpec } from '@prosekit/pm/model';
 import { isRequiredAttribute, type AttributeOwner, type AttributeOverlay } from './Options.ts';
 
@@ -22,7 +22,7 @@ export interface DerivedAttribute {
   readonly optional: boolean;
 }
 
-const PRIMITIVE_BY_NAME: R.ReadonlyRecord<string, Schema.Top> = {
+const PRIMITIVE_BY_NAME: Record.ReadonlyRecord<string, Schema.Top> = {
   string: Schema.String,
   number: Schema.Finite,
   boolean: Schema.Boolean,
@@ -46,24 +46,24 @@ export function parseValidateGrammar(validate: string): {
 } {
   const tokens = validate
     .split('|')
-    .map((t) => t.trim())
-    .filter(Str.isNonEmpty);
+    .map((part) => part.trim())
+    .filter(String.isNonEmpty);
   const optional = tokens.includes('undefined');
   // Dedupe by token so `"string | string"` collapses; `Schema.Unknown`
   // members from unrecognised tokens dedupe under the empty key.
-  const keys = Arr.dedupe(
-    Arr.filterMap(tokens, (token): Result.Result<string, void> =>
+  const keys = Array.dedupe(
+    Array.filterMap(tokens, (token): Result.Result<string, void> =>
       token === 'undefined'
         ? Result.failVoid
         : Result.succeed(token in PRIMITIVE_BY_NAME ? token : ''),
     ),
   );
-  const members = Arr.map(keys, (key) => PRIMITIVE_BY_NAME[key] ?? Schema.Unknown);
-  return Arr.match(members, {
+  const members = Array.map(keys, (key) => PRIMITIVE_BY_NAME[key] ?? Schema.Unknown);
+  return Array.match(members, {
     onEmpty: () => ({ schema: Schema.Unknown, optional }),
     onNonEmpty: (present) =>
       present.length === 1
-        ? { schema: Arr.headNonEmpty(present), optional }
+        ? { schema: Array.headNonEmpty(present), optional }
         : { schema: Schema.Union(members), optional },
   });
 }
@@ -71,9 +71,9 @@ export function parseValidateGrammar(validate: string): {
 /** Best-effort schema for an attribute value inferred from its spec's default. */
 function schemaFromDefault(spec: AttributeSpec): Schema.Top {
   const value = spec.default;
-  if (P.isString(value)) return Schema.String;
-  if (P.isNumber(value)) return Schema.Finite;
-  if (P.isBoolean(value)) return Schema.Boolean;
+  if (Predicate.isString(value)) return Schema.String;
+  if (Predicate.isNumber(value)) return Schema.Finite;
+  if (Predicate.isBoolean(value)) return Schema.Boolean;
   // `null`, arrays, and objects carry no recoverable element/field types,
   // so fall back to `Unknown` (refine via an attribute overlay).
   return value === null ? Schema.NullOr(Schema.Unknown) : Schema.Unknown;
@@ -101,7 +101,7 @@ export function deriveAttribute(
     return { schema: value, optional: hasDefault };
   }
 
-  if (P.isString(spec.validate)) {
+  if (Predicate.isString(spec.validate)) {
     const { schema, optional } = parseValidateGrammar(spec.validate);
     // A `default` also makes the key omissible, independent of an
     // `"undefined"` member in the grammar.
@@ -128,10 +128,13 @@ export function deriveAttrsStruct(
   attrs: Option.Option<Readonly<Record<string, AttributeSpec>>>,
   overlay?: AttributeOverlay,
 ): Option.Option<Schema.Top> {
-  if (Option.isNone(attrs) || R.isEmptyReadonlyRecord(attrs.value)) return Option.none();
-  const fields: R.ReadonlyRecord<string, Schema.Top> = R.map(attrs.value, (spec, name) => {
-    const { schema, optional } = deriveAttribute(owner, name, spec, overlay);
-    return optional ? Schema.optionalKey(schema) : schema;
-  });
+  if (Option.isNone(attrs) || Record.isEmptyReadonlyRecord(attrs.value)) return Option.none();
+  const fields: Record.ReadonlyRecord<string, Schema.Top> = Record.map(
+    attrs.value,
+    (spec, name) => {
+      const { schema, optional } = deriveAttribute(owner, name, spec, overlay);
+      return optional ? Schema.optionalKey(schema) : schema;
+    },
+  );
   return Option.some(Schema.Struct(fields));
 }

@@ -4,7 +4,7 @@
  */
 
 import { assert, describe, expect, it, onTestFinished } from 'vite-plus/test';
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Option from 'effect/Option';
 import * as Schema from 'effect/Schema';
 import { createEditor, union } from 'prosekit/core';
@@ -40,7 +40,7 @@ type DocJSON = ReturnType<ReturnType<typeof createEditor>['getDocJSON']>;
 
 /** The first flowchart node in an editor's document JSON. */
 const findFlowchart = (json: DocJSON): Option.Option<DocJSON> =>
-  Arr.findFirst(json.content ?? [], (n) => n.type === 'flowchart');
+  Array.findFirst(json.content ?? [], (nodeJSON) => nodeJSON.type === 'flowchart');
 
 const extension = () => union(defineDoc(), defineText(), defineParagraph(), defineFlowchart());
 

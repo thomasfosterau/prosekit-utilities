@@ -11,7 +11,7 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as HashSet from 'effect/HashSet';
 import * as Option from 'effect/Option';
@@ -83,7 +83,7 @@ const paragraph = (text: string, marks: ReadonlyArray<MarkJSON> = []): DocumentJ
     {
       type: 'paragraph',
       content: [
-        Arr.match(marks, {
+        Array.match(marks, {
           onEmpty: (): NodeJSON => ({ type: 'text', text }),
           onNonEmpty: (nonEmpty): NodeJSON => ({ type: 'text', text, marks: nonEmpty }),
         }),
@@ -138,8 +138,12 @@ describe('defineAllowList', () => {
   });
 
   it('carries the four documented vocabularies', () => {
-    expect(Arr.sort([...COMMENT.nodes], Order.String)).toEqual(['hardBreak', 'paragraph', 'text']);
-    expect(Arr.sort([...COMMENT.marks], Order.String)).toEqual([
+    expect(Array.sort([...COMMENT.nodes], Order.String)).toEqual([
+      'hardBreak',
+      'paragraph',
+      'text',
+    ]);
+    expect(Array.sort([...COMMENT.marks], Order.String)).toEqual([
       'bold',
       'code',
       'italic',
@@ -369,7 +373,7 @@ describe('allowListViolation: nested violation detection', () => {
     // The walk runs on values the structural check has only proved to be
     // JSON, so a `null`, a stray string or a node missing its `type` is
     // reachable. None of them is in any vocabulary.
-    Arr.forEach([null, 'a stray string', 42, { attrs: {} }, { type: 7 }], (entry) => {
+    Array.forEach([null, 'a stray string', 42, { attrs: {} }, { type: 7 }], (entry) => {
       const doc = malformed({ type: 'blockDocument', content: [entry] });
       expect(message(COMMENT, doc)).toEqual(
         Option.some('node type "" is not permitted in a comment'),
