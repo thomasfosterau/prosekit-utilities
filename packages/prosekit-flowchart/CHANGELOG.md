@@ -1,5 +1,15 @@
 # @thomasfosterau/prosekit-flowchart
 
+## 0.3.0
+
+### Patch Changes
+
+- 33d0e61: The flowchart node view decodes a stored payload before drawing it, and `generateFlowchartSvg` leaves out a node whose coordinates are not numbers, so a stored document can no longer put HTML in the editor.
+- Updated dependencies [33d0e61]
+- Updated dependencies [33d0e61]
+  - @thomasfosterau/prosekit-svelte@0.3.0
+  - @thomasfosterau/prosekit-utilities@0.3.0
+
 ## 0.2.3
 
 ### Patch Changes
