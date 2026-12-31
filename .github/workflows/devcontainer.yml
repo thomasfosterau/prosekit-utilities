@@ -47,7 +47,7 @@ jobs:
       - name: Check the image tag is the catalog's vite-plus pin
         run: |
           pin="$(sed -nE 's/^  vite-plus: "?([0-9]+\.[0-9]+\.[0-9]+)"?$/\1/p' pnpm-workspace.yaml | head -1)"
-          tag="$(sed -nE 's#^  "image": "ghcr\.io/voidzero-dev/vite-plus:([^"]+)",?$#\1#p' .devcontainer/devcontainer.json)"
+          tag="$(sed -nE 's#^  "image": "ghcr\.io/voidzero-dev/vite-plus:([^"@]+)(@sha256:[0-9a-f]+)?",?$#\1#p' .devcontainer/devcontainer.json)"
           if [ -z "$pin" ] || [ "$tag" != "$pin" ]; then
             echo "::error file=.devcontainer/devcontainer.json::set the image to ghcr.io/voidzero-dev/vite-plus:$pin"
             exit 1
