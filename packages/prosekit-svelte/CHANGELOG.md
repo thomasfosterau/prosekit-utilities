@@ -1,5 +1,13 @@
 # @thomasfosterau/prosekit-svelte
 
+## 0.2.3
+
+### Patch Changes
+
+- Updated dependencies [2defe9f]
+- Updated dependencies [13719cf]
+  - @thomasfosterau/prosekit-utilities@0.2.3
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @thomasfosterau/prosekit-utilities
 
+## 0.2.3
+
+### Patch Changes
+
+- 2defe9f: Spell out the one-letter parameter names in the declarations and doc comments, so an editor shows what each argument is. Behaviour is unchanged.
+- 13719cf: `inlineDocumentText` no longer throws on malformed JSON (a `null` or non-object child, a non-array `content`); like `extractDocumentText`, it reads such entries as no text.
+
 ## 0.2.1
 
 ### Patch Changes
