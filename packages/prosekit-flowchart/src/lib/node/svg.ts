@@ -4,7 +4,7 @@
  * escaped.
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as HashMap from 'effect/HashMap';
 import * as Option from 'effect/Option';
 import type { FlowchartData, FlowchartEdge, FlowchartNode } from './schema.ts';
@@ -74,7 +74,7 @@ export function generateFlowchartSvg(data: FlowchartData, labels?: FlowchartSvgL
 
   const sized = data.nodes.map(sizeNode);
 
-  if (Arr.isArrayEmpty(sized)) {
+  if (Array.isArrayEmpty(sized)) {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" width="100%" ` +
       `role="img" aria-label="${escapeXml(emptyLabel)}">` +
@@ -85,14 +85,16 @@ export function generateFlowchartSvg(data: FlowchartData, labels?: FlowchartSvgL
     );
   }
 
-  const minX = Math.min(...sized.map((n) => n.position.x)) - CANVAS_PADDING;
-  const minY = Math.min(...sized.map((n) => n.position.y)) - CANVAS_PADDING;
-  const maxX = Math.max(...sized.map((n) => n.position.x + n.width)) + CANVAS_PADDING;
-  const maxY = Math.max(...sized.map((n) => n.position.y + n.height)) + CANVAS_PADDING;
+  const minX = Math.min(...sized.map((sizedNode) => sizedNode.position.x)) - CANVAS_PADDING;
+  const minY = Math.min(...sized.map((sizedNode) => sizedNode.position.y)) - CANVAS_PADDING;
+  const maxX =
+    Math.max(...sized.map((sizedNode) => sizedNode.position.x + sizedNode.width)) + CANVAS_PADDING;
+  const maxY =
+    Math.max(...sized.map((sizedNode) => sizedNode.position.y + sizedNode.height)) + CANVAS_PADDING;
   const width = maxX - minX;
   const height = maxY - minY;
 
-  const byId = HashMap.fromIterable(sized.map((n) => [n.id, n] as const));
+  const byId = HashMap.fromIterable(sized.map((sizedNode) => [sizedNode.id, sizedNode] as const));
 
   const defs =
     `<defs>` +
@@ -102,7 +104,7 @@ export function generateFlowchartSvg(data: FlowchartData, labels?: FlowchartSvgL
     `</marker>` +
     `</defs>`;
 
-  const edgePaths = Arr.getSomes(data.edges.map((edge) => renderEdge(edge, byId))).join('');
+  const edgePaths = Array.getSomes(data.edges.map((edge) => renderEdge(edge, byId))).join('');
 
   const nodeRects = sized.map((node) => renderNode(node, untitledLabel)).join('');
 

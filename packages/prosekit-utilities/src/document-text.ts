@@ -13,8 +13,8 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
-import * as P from 'effect/Predicate';
+import * as Array from 'effect/Array';
+import * as Predicate from 'effect/Predicate';
 import type { DocumentJSON, NodeJSON } from './json.ts';
 
 /**
@@ -39,16 +39,16 @@ export function extractDocumentText(
 
 /** The `text` leaves of one node subtree, in document order. */
 function textParts(nodes: ReadonlyArray<unknown>): string[] {
-  return Arr.flatMap(nodes, (node) => {
-    if (!P.isObjectOrArray(node)) return [];
+  return Array.flatMap(nodes, (node) => {
+    if (!Predicate.isObjectOrArray(node)) return [];
     const own =
-      P.hasProperty(node, 'type') &&
+      Predicate.hasProperty(node, 'type') &&
       node.type === 'text' &&
-      P.hasProperty(node, 'text') &&
-      P.isString(node.text)
+      Predicate.hasProperty(node, 'text') &&
+      Predicate.isString(node.text)
         ? [node.text]
         : [];
-    return P.hasProperty(node, 'content') && Arr.isArray(node.content)
+    return Predicate.hasProperty(node, 'content') && Array.isArray(node.content)
       ? [...own, ...textParts(node.content)]
       : own;
   });
@@ -72,7 +72,7 @@ export function inlineDocumentText(doc: NodeJSON | DocumentJSON): string {
 /** The `text` leaves of a document subtree, in document order. */
 function inlineTextParts(node: NodeJSON | DocumentJSON): string[] {
   // `?.`: an untyped caller's missing document still yields no text.
-  return Arr.flatMap(node?.content ?? [], (child) =>
+  return Array.flatMap(node?.content ?? [], (child) =>
     child.text ? [child.text] : 'content' in child ? inlineTextParts(child) : [],
   );
 }

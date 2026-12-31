@@ -15,10 +15,10 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
 import * as Schema from 'effect/Schema';
 import { htmlFromJSON, type NodeJSON as PkNodeJSON } from 'prosekit/core';
@@ -76,10 +76,10 @@ export function sanitiseDocument(node: NodeJSON): NodeJSON {
 function sanitiseNode(node: NodeJSON): PkNodeJSON {
   const { marks, content, ...rest } = node;
   const copy: PkNodeJSON = { ...rest };
-  if (Arr.isArray(marks)) {
+  if (Array.isArray(marks)) {
     copy.marks = marks.filter((mark) => mark.type !== 'link' || isSafeHref(mark.attrs?.href));
   }
-  if (Arr.isArray(content)) {
+  if (Array.isArray(content)) {
     copy.content = content
       .filter((child) => child.type !== 'image' || isSafeHref(child.attrs?.src))
       .map(sanitiseNode);
@@ -115,7 +115,7 @@ let defaultDocument: Option.Option<Promise<Document>> = /* @__PURE__ */ Option.n
 const resolveDefaultDocument = (): Promise<Document> => {
   if (Option.isNone(defaultDocument)) {
     const loading = (async (): Promise<Document> => {
-      if (!P.isUndefined(globalThis.document)) return globalThis.document;
+      if (!Predicate.isUndefined(globalThis.document)) return globalThis.document;
       const { parseHTML } = await import('linkedom');
       return parseHTML('<!doctype html><html><body></body></html>').document;
     })();

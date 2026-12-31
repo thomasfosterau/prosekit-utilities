@@ -6,7 +6,7 @@
  */
 
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import { defineMarkSpec, union } from 'prosekit/core';
 import { defineBold } from 'prosekit/extensions/bold';
 import { defineCode } from 'prosekit/extensions/code';
@@ -103,7 +103,7 @@ export function defineCitation() {
       // ProseMirror types `attrs` loosely; `workId` has a string default and
       // `parseDOM` only ever yields a string, so the fallback is unreachable.
       const workId = Option.getOrElse(
-        Option.liftPredicate(mark.attrs.workId, P.isString),
+        Option.liftPredicate(mark.attrs.workId, Predicate.isString),
         () => '',
       );
       return ['cite', { 'data-work-id': workId }, 0];

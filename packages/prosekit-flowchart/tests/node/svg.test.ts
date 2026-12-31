@@ -108,7 +108,7 @@ describe('generateFlowchartSvg', () => {
     });
 
     it('uses a custom diagram-label function, given the node count', () => {
-      const svg = generateFlowchartSvg(data, { diagramLabel: (n) => `${n} step(s)` });
+      const svg = generateFlowchartSvg(data, { diagramLabel: (count) => `${count} step(s)` });
       expect(svg).toContain('aria-label="1 step(s)"');
     });
 

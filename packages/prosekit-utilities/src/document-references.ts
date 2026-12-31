@@ -14,9 +14,9 @@
  * @module
  */
 
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import type { DocumentJSON, NodeJSON } from './json.ts';
 
@@ -38,7 +38,7 @@ export interface DocumentMention {
  * mention whose `label` is not a string is kept with an empty label.
  */
 export function extractMentions(doc: NodeJSON | DocumentJSON): ReadonlyArray<DocumentMention> {
-  return Arr.dedupeWith(mentionParts(doc.content ?? []), (a, b) => a.id === b.id);
+  return Array.dedupeWith(mentionParts(doc.content ?? []), (left, right) => left.id === right.id);
 }
 
 /**
@@ -49,7 +49,7 @@ export function extractMentions(doc: NodeJSON | DocumentJSON): ReadonlyArray<Doc
  * is not a non-empty string contributes nothing.
  */
 export function extractCitations(doc: NodeJSON | DocumentJSON): ReadonlyArray<string> {
-  return Arr.dedupe(citationParts(doc.content ?? []));
+  return Array.dedupe(citationParts(doc.content ?? []));
 }
 
 /** A `mention` node with a usable id; its `label` is read leniently. */
@@ -73,15 +73,15 @@ const decodeCitation = /* @__PURE__ */ Schema.decodeUnknownOption(
 
 /** The mentions of one node subtree, in document order, duplicates kept. */
 function mentionParts(nodes: ReadonlyArray<unknown>): Array<DocumentMention> {
-  return Arr.flatMap(nodes, (node) => {
-    if (!P.isObject(node)) return [];
-    const own = Arr.fromOption(
+  return Array.flatMap(nodes, (node) => {
+    if (!Predicate.isObject(node)) return [];
+    const own = Array.fromOption(
       Option.map(decodeMention(node), ({ attrs }) => ({
         id: attrs.id,
-        label: P.isString(attrs.label) ? attrs.label : '',
+        label: Predicate.isString(attrs.label) ? attrs.label : '',
       })),
     );
-    return P.hasProperty(node, 'content') && Arr.isArray(node.content)
+    return Predicate.hasProperty(node, 'content') && Array.isArray(node.content)
       ? [...own, ...mentionParts(node.content)]
       : own;
   });
@@ -89,14 +89,14 @@ function mentionParts(nodes: ReadonlyArray<unknown>): Array<DocumentMention> {
 
 /** The cited work ids of one node subtree, in document order, duplicates kept. */
 function citationParts(nodes: ReadonlyArray<unknown>): Array<string> {
-  return Arr.flatMap(nodes, (node) => {
-    if (!P.isObject(node)) return [];
+  return Array.flatMap(nodes, (node) => {
+    if (!Predicate.isObject(node)) return [];
     const marks: ReadonlyArray<unknown> =
-      P.hasProperty(node, 'marks') && Arr.isArray(node.marks) ? node.marks : [];
-    const own = Arr.flatMap(marks, (mark) =>
-      Arr.fromOption(Option.map(decodeCitation(mark), ({ attrs }) => attrs.workId)),
+      Predicate.hasProperty(node, 'marks') && Array.isArray(node.marks) ? node.marks : [];
+    const own = Array.flatMap(marks, (mark) =>
+      Array.fromOption(Option.map(decodeCitation(mark), ({ attrs }) => attrs.workId)),
     );
-    return P.hasProperty(node, 'content') && Arr.isArray(node.content)
+    return Predicate.hasProperty(node, 'content') && Array.isArray(node.content)
       ? [...own, ...citationParts(node.content)]
       : own;
   });

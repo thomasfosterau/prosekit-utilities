@@ -18,9 +18,9 @@
  */
 
 import { describe, expect, it } from 'vite-plus/test';
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Order from 'effect/Order';
-import * as R from 'effect/Record';
+import * as Record from 'effect/Record';
 import * as Schema from 'effect/Schema';
 import { DOMParser as PmDOMParser } from '@prosekit/pm/model';
 import type { MarkType, NodeType, Schema as PmSchema } from '@prosekit/pm/model';
@@ -73,15 +73,15 @@ const nodeOf = (schema: PmSchema, name: string): NodeType =>
 const markOf = (schema: PmSchema, name: string): MarkType =>
   present(schema.marks[name], `mark ${name}`);
 
-const sortedKeys = <A>(record: R.ReadonlyRecord<string, A>): ReadonlyArray<string> =>
-  Arr.sort(R.keys(record), Order.String);
+const sortedKeys = <A>(record: Record.ReadonlyRecord<string, A>): ReadonlyArray<string> =>
+  Array.sort(Record.keys(record), Order.String);
 
 // ── The presets ───────────────────────────────────────────────────────
 
 describe('defineBlockDocumentExtension', () => {
   it('registers the stock node set and the nine standard marks, and nothing opt-in', () => {
     const schema = blockSchema();
-    Arr.forEach(
+    Array.forEach(
       [
         'doc',
         'text',
@@ -99,7 +99,7 @@ describe('defineBlockDocumentExtension', () => {
         expect(schema.nodes[node], `node ${node}`).toBeDefined();
       },
     );
-    Arr.forEach(
+    Array.forEach(
       [
         'bold',
         'italic',
@@ -130,7 +130,7 @@ describe('defineBlockDocumentExtension', () => {
 
   it('unions the extras in — mention, figure, citation and sidenote all register', () => {
     const schema = fullSchema();
-    Arr.forEach(['mention', 'figure', 'figcaption', 'sidenote'], (node) => {
+    Array.forEach(['mention', 'figure', 'figcaption', 'sidenote'], (node) => {
       expect(schema.nodes[node], `node ${node}`).toBeDefined();
     });
     expect(schema.marks.citation).toBeDefined();
@@ -172,7 +172,7 @@ describe('defineEditorBehaviour', () => {
       extension: union(defineDoc(), defineText(), defineParagraph(), defineEditorBehaviour()),
     }).schema;
     expect(sortedKeys(schema.nodes)).toEqual(['doc', 'paragraph', 'text']);
-    expect(R.keys(schema.marks)).toEqual([]);
+    expect(Record.keys(schema.marks)).toEqual([]);
   });
 });
 
@@ -329,7 +329,7 @@ describe('defineStandardMarks', () => {
       extension: defineInlineDocumentExtension(),
     }).schema;
     expect(sortedKeys(schema.marks)).toEqual(
-      Arr.sort(
+      Array.sort(
         [
           'bold',
           'code',

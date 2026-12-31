@@ -12,7 +12,7 @@
 
 import { it } from '@effect/vitest';
 import { assert, describe, expect } from 'vite-plus/test';
-import * as Arr from 'effect/Array';
+import * as Array from 'effect/Array';
 import * as Effect from 'effect/Effect';
 import * as Exit from 'effect/Exit';
 import * as Schema from 'effect/Schema';
@@ -82,8 +82,8 @@ describe('is', () => {
     // into `false`; a genuine defect (stack exhaustion while walking the
     // recursive struct/union graph) propagates as a raw exception, and this
     // runs on render paths where an uncaught throw takes the page down.
-    const deep = Arr.reduce(
-      Arr.range(1, 60_000),
+    const deep = Array.reduce(
+      Array.range(1, 60_000),
       { type: 'paragraph', content: [{ type: 'text', text: 'x' }] } satisfies NodeJSON,
       (inner: NodeJSON): NodeJSON => ({ type: 'blockquote', content: [inner] }),
     );

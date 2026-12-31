@@ -4,7 +4,7 @@
  */
 
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import { defineNodeSpec, union } from 'prosekit/core';
 
 // ---------------------------------------------------------------------------
@@ -87,8 +87,14 @@ export function defineMention() {
       // ProseMirror types `attrs` loosely; `id` and `label` have string
       // defaults and `parseDOM` only ever yields strings, so the fallbacks
       // are unreachable.
-      const id = Option.getOrElse(Option.liftPredicate(node.attrs.id, P.isString), () => '');
-      const label = Option.getOrElse(Option.liftPredicate(node.attrs.label, P.isString), () => '');
+      const id = Option.getOrElse(
+        Option.liftPredicate(node.attrs.id, Predicate.isString),
+        () => '',
+      );
+      const label = Option.getOrElse(
+        Option.liftPredicate(node.attrs.label, Predicate.isString),
+        () => '',
+      );
       return [
         'span',
         { 'data-mention-id': id, 'data-mention-label': label, class: 'mention' },

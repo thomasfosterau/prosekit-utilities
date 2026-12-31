@@ -14,7 +14,7 @@ catalog:
   # (see the `components` table in node_modules/@effect/tsgo/dist/effect-tsgo.cjs).
   '@effect/tsgo': 0.80.0
   '@effect/vitest': 4.1.5
-  '@enfect/oxlint': 0.10.0
+  '@enfect/oxlint': 0.15.0
   '@prosekit/pm': ^0.1.21
   '@storybook/addon-a11y': ^10.6.9
   '@storybook/addon-svelte-csf': ^5.1.6

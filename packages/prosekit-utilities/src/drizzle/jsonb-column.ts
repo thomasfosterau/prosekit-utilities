@@ -1,6 +1,6 @@
 /** A typed `jsonb` Drizzle custom column backed by an Effect Schema. */
 import * as Option from 'effect/Option';
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Schema from 'effect/Schema';
 import { customType } from 'drizzle-orm/pg-core';
 
@@ -49,7 +49,7 @@ export const jsonbSchemaColumn =
         return encodeJson(value);
       },
       fromDriver(value: string): A {
-        if (!P.isString(value)) return parse(value);
+        if (!Predicate.isString(value)) return parse(value);
         return Option.match(decodeJson(value), {
           onNone: () => parse(value),
           onSome: (parsed) => parse(parsed),

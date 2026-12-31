@@ -10,9 +10,9 @@
  * @module
  */
 
-import * as P from 'effect/Predicate';
+import * as Predicate from 'effect/Predicate';
 import * as Result from 'effect/Result';
-import * as Str from 'effect/String';
+import * as String from 'effect/String';
 
 /**
  * The schemes {@link isSafeHref} accepts when the caller names none.
@@ -48,9 +48,9 @@ export function isSafeHref(
   href: unknown,
   options?: { readonly schemes?: ReadonlyArray<string> },
 ): href is string {
-  if (!P.isString(href)) return false;
+  if (!Predicate.isString(href)) return false;
   const trimmed = href.trim();
-  if (Str.isEmpty(trimmed)) return false;
+  if (String.isEmpty(trimmed)) return false;
   if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
     return true;
   }

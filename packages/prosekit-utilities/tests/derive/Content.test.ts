@@ -28,17 +28,23 @@ describe('contentCardinality', () => {
 
 describe('allowedContentTypes', () => {
   it('collects every node in the referenced group', () => {
-    const names = allowedContentTypes(testSchema.nodes.doc).map((t) => t.name);
+    const names = allowedContentTypes(testSchema.nodes.doc).map(
+      (allowedContentType) => allowedContentType.name,
+    );
     expect(names).toEqual(['paragraph', 'heading', 'blockquote', 'image', 'horizontalRule']);
   });
 
   it('includes the node itself for a recursive grammar', () => {
-    const names = allowedContentTypes(testSchema.nodes.blockquote).map((t) => t.name);
+    const names = allowedContentTypes(testSchema.nodes.blockquote).map(
+      (allowedContentType) => allowedContentType.name,
+    );
     expect(names).toContain('blockquote');
   });
 
   it('resolves the inline group to text', () => {
-    const names = allowedContentTypes(testSchema.nodes.paragraph).map((t) => t.name);
+    const names = allowedContentTypes(testSchema.nodes.paragraph).map(
+      (allowedContentType) => allowedContentType.name,
+    );
     expect(names).toEqual(['text']);
   });
 
@@ -50,7 +56,9 @@ describe('allowedContentTypes', () => {
     // `image figcaption` yields both types, once each, in sequence order — but
     // the result carries no position or multiplicity, so a consumer cannot
     // tell it apart from `(image | figcaption)+`.
-    const names = allowedContentTypes(figureTestSchema.nodes.figure).map((t) => t.name);
+    const names = allowedContentTypes(figureTestSchema.nodes.figure).map(
+      (allowedContentType) => allowedContentType.name,
+    );
     expect(names).toEqual(['image', 'figcaption']);
   });
 });
